@@ -1,8 +1,12 @@
 import subprocess, sys, json, yaml, joblib, mlflow, mlflow.sklearn
+import pandas as pd
 
 P = yaml.safe_load(open('params.yaml'))
 mlflow.set_tracking_uri('http://127.0.0.1:5000')
 mlflow.set_experiment('immo-pipeline')
+
+# types que nous avons examines et acceptons : modeles entraines par ce pipeline
+TYPES_SURS = ['sklearn.ensemble._hist_gradient_boosting.predictor.TreePredictor']
 
 with mlflow.start_run(run_name='pipeline'):
     for etape in ['preparer', 'entrainer', 'evaluer']:
@@ -17,7 +21,10 @@ with mlflow.start_run(run_name='pipeline'):
     mlflow.log_artifact('params.yaml')
     seuil = P['validation']['seuil_r2_dh']
     if mets['r2_dh'] >= seuil:
+        exemple = pd.read_csv('data/prepare/test.csv').drop(columns='log_prix').head(3)
         mlflow.sklearn.log_model(joblib.load('models/model.pkl'), name='model',
+                                 input_example=exemple,
+                                 skops_trusted_types=TYPES_SURS,
                                  registered_model_name='immo-prix')
         print(f"modele accepte (R2 {mets['r2_dh']} >= {seuil}) et enregistre")
     else:
