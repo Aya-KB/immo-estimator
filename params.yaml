@@ -1,0 +1,13 @@
+preparation:
+  test_size: 0.25
+  random_state: 42
+entrainement:
+  algorithme: boosting
+  boosting:
+    max_iter: 300
+    learning_rate: 0.08
+    max_depth: 6
+  ridge:
+    alpha: 1.0
+validation:
+  seuil_r2_dh: 0.90

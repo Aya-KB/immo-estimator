@@ -1,0 +1,4 @@
+name: immo-pipeline
+entry_points:
+  main:
+    command: 'python pipeline.py'
