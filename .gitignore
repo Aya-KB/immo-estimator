@@ -1,0 +1,9 @@
+data/brut/
+data/prepare/
+.venv/
+__pycache__/
+mlruns/
+mlartifacts/
+mlflow.db
+*.pkl
+node_modules/
