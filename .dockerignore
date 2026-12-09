@@ -1,0 +1,11 @@
+.venv
+.env
+certs
+data
+mlartifacts
+mlflow.db
+tests
+frontend
+.git
+**/__pycache__
+models/model.pkl
