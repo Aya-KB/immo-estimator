@@ -6,3 +6,7 @@ mlartifacts/
 mlflow.db
 *.pkl
 node_modules/
+
+.env
+certs/
+data/app.db
