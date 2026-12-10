@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import secrets
+import socket
 import sqlite3
 import time
 from collections import defaultdict, deque
@@ -35,7 +36,9 @@ ORIGINES = os.getenv("ORIGINES_AUTORISEES", "http://localhost:5173").split(",")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 journal = logging.getLogger("immo-api")   # jamais d'e-mail, de mot de passe ni de jeton
 
-app = FastAPI(title="ImmoEstimator API", version="1.0.0")
+VERSION_API = "1.1"
+HOTE = socket.gethostname()
+app = FastAPI(title="ImmoEstimator API", version=VERSION_API)
 app.add_middleware(CORSMiddleware, allow_origins=ORIGINES, allow_credentials=False,
                    allow_methods=["GET", "POST", "PATCH", "DELETE"],
                    allow_headers=["Authorization", "Content-Type"])
@@ -44,7 +47,7 @@ app.add_middleware(CORSMiddleware, allow_origins=ORIGINES, allow_credentials=Fal
 # ---------- base de donnees (sqlite3 de la bibliotheque standard) ----------
 @contextmanager
 def db():
-    con = sqlite3.connect(DB_PATH)
+    con = sqlite3.connect(DB_PATH, timeout=30)
     con.row_factory = sqlite3.Row
     try:
         yield con
@@ -97,7 +100,7 @@ def init_db():
         email, mdp = os.getenv("ADMIN_EMAIL"), os.getenv("ADMIN_PASSWORD")
         if email and mdp and con.execute("SELECT 1 FROM users WHERE email=?",
                                          (email.lower(),)).fetchone() is None:
-            con.execute("INSERT INTO users(email,nom,mdp_hash,role,actif,cree_le) "
+            con.execute("INSERT OR IGNORE INTO users(email,nom,mdp_hash,role,actif,cree_le) "
                         "VALUES(?,?,?,?,1,?)",
                         (email.lower(), "Administrateur", hacher(mdp), "admin", maintenant()))
             journal.info("compte administrateur cree")
@@ -227,7 +230,8 @@ def ligne(r):
 # ---------- routes publiques ----------
 @app.get("/health")
 def health():
-    return {"statut": "ok", "modele_charge": "m" in MODELE, "version_modele": MODELE["version"]}
+    return {"statut": "ok", "modele_charge": "m" in MODELE, "version_modele": MODELE["version"],
+            "version_api": VERSION_API, "hote": HOTE}
 
 
 @app.get("/v1/model-info")
