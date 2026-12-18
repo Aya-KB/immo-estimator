@@ -1,9 +1,47 @@
 import { motion } from 'framer-motion'
+import { Component, lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth.jsx'
 import Layout from './composants/Layout.jsx'
-import Accueil from './pages/Accueil.jsx'
-import Connexion from './pages/Connexion.jsx'
+const Accueil = lazy(() => import('./pages/Accueil.jsx'))
+const Connexion = lazy(() => import('./pages/Connexion.jsx'))
+const Estimer = lazy(() => import('./pages/Estimer.jsx'))
+const Simulateurs = lazy(() => import('./pages/Simulateurs.jsx'))
+const Assistant = lazy(() => import('./pages/Assistant.jsx'))
+const Bibliotheque = lazy(() => import('./pages/Bibliotheque.jsx'))
+const Marche = lazy(() => import('./pages/Marche.jsx'))
+const Admin = lazy(() => import('./pages/Admin.jsx'))
+const Profil = lazy(() => import('./pages/Profil.jsx'))
+
+class ErrorInterface extends Component {
+  state = { hasError: false }
+
+  static getDerivedStateFromError() {
+    return { hasError: true }
+  }
+
+  componentDidCatch(error, info) {
+    console.error('Erreur d’affichage de la page', error, info)
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <main className="grid min-h-[70vh] place-items-center bg-slate-50 p-6">
+          <section role="alert" className="max-w-lg rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-lg">
+            <p className="text-sm font-semibold uppercase tracking-wider text-indigo-700">Affichage interrompu</p>
+            <h1 className="mt-3 font-serif text-2xl font-bold text-slate-900">Cette page n’a pas pu s’afficher.</h1>
+            <p className="mt-2 text-slate-600">Rechargez l’application. Si le problème revient, transmettez la console du navigateur au support.</p>
+            <button onClick={() => window.location.reload()} className="mt-6 rounded-xl bg-indigo-600 px-5 py-3 font-semibold text-white hover:bg-indigo-700">
+              Recharger l’application
+            </button>
+          </section>
+        </main>
+      )
+    }
+    return this.props.children
+  }
+}
 
 function Chargement() {
   return (
@@ -29,15 +67,24 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <Routes>
+        <ErrorInterface>
+        <Suspense fallback={<Chargement />}><Routes>
           <Route path="/connexion" element={<Connexion />} />
           <Route element={<Protege />}>
             <Route element={<Layout />}>
               <Route path="/" element={<Accueil />} />
+              <Route path="/estimer" element={<Estimer />} />
+              <Route path="/simulateurs" element={<Simulateurs />} />
+              <Route path="/assistant" element={<Assistant />} />
+              <Route path="/bibliotheque" element={<Bibliotheque />} />
+              <Route path="/profil" element={<Profil />} />
+              <Route path="/marche" element={<Marche />} />
             </Route>
           </Route>
+          <Route element={<Protege admin />}><Route element={<Layout />}><Route path="/admin" element={<Admin />} /></Route></Route>
           <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        </Routes></Suspense>
+        </ErrorInterface>
       </AuthProvider>
     </BrowserRouter>
   )

@@ -1,96 +1,32 @@
-import { useEffect, useState } from 'react'
-import { animate, motion } from 'framer-motion'
-import { appel } from '../api.js'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { motion } from 'framer-motion'
+import { Link } from 'react-router-dom'
+import { appel, telechargerFichier } from '../api.js'
 import { useAuth } from '../auth.jsx'
 
-function Compteur({ valeur, decimales = 0, suffixe = '' }) {
-  const [n, setN] = useState(0)
-  useEffect(() => {
-    const c = animate(0, valeur, { duration: 1.4, ease: 'easeOut', onUpdate: setN })
-    return () => c.stop()
-  }, [valeur])
-  return (
-    <>
-      {n.toLocaleString('fr-FR', { minimumFractionDigits: decimales, maximumFractionDigits: decimales })}
-      {suffixe}
-    </>
-  )
-}
-
-const conteneur = { hidden: {}, visible: { transition: { staggerChildren: 0.1 } } }
-const element = { hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0 } }
+const fmt = (n) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(n)
 
 export default function Accueil() {
-  const { user } = useAuth()
-  const [info, setInfo] = useState(null)
-  const [erreur, setErreur] = useState('')
+  const { user } = useAuth(); const [items, setItems] = useState([]); const [selection, setSelection] = useState([]); const [comparaison, setComparaison] = useState(null); const [budget, setBudget] = useState(1500000); const [budgetItems, setBudgetItems] = useState(null); const [erreur, setErreur] = useState('')
+  const charger = useCallback(async () => { try { setItems(await appel('/v1/history?limite=50')) } catch (e) { setErreur(e.message) } }, [])
+  useEffect(() => { charger() }, [charger])
+  const serie = useMemo(() => [...items].slice(0, 12).reverse().map((x, i) => ({ ...x, rang: i + 1, libelle: new Date(x.date).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }) })), [items])
 
-  useEffect(() => {
-    appel('/v1/model-info', { auth: false }).then(setInfo).catch((e) => setErreur(e.message))
-  }, [])
+  async function comparer() { try { setErreur(''); setComparaison(await appel('/v1/history/compare?ids=' + encodeURIComponent(selection.join(',')))) } catch (e) { setErreur(e.message) } }
+  async function chercherBudget(e) { e.preventDefault(); setErreur(''); try { setBudgetItems(await appel('/v1/history/budget?max_dh=' + encodeURIComponent(budget))) } catch (x) { setErreur(x.message) } }
+  async function ajouterFavori(id) { try { await appel('/v1/favoris/' + id, { methode: 'POST' }); setErreur('') } catch (e) { setErreur(e.message) } }
 
-  const prochainement = [
-    ['Estimer un bien', 'Saisissez les caractéristiques et obtenez un prix en DH avec sa fourchette.'],
-    ['Mon historique', 'Retrouvez et comparez vos estimations passées.'],
-    ...(user.role === 'admin' ? [['Administration', 'Utilisateurs, statistiques et version du modèle.']] : []),
-  ]
+  return <div className="space-y-8">
+    <motion.section initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="relative overflow-hidden rounded-[30px] bg-gradient-to-br from-indigo-950 via-indigo-800 to-sky-600 p-8 text-white shadow-xl sm:p-12"><p className="text-xs font-bold tracking-[.2em] text-indigo-100">VOTRE ESPACE IMMOBILIER</p><h1 className="mt-4 font-serif text-4xl font-bold sm:text-5xl">Bonjour {user.nom},<br /><span className="text-indigo-100">imaginez la suite.</span></h1><p className="mt-4 max-w-xl leading-7 text-indigo-50">Estimez un bien, explorez des hypothèses et retrouvez vos résultats dans un espace privé.</p><Link to="/estimer" className="mt-6 inline-block rounded-xl bg-white px-5 py-3 font-semibold text-indigo-900">Estimer un bien →</Link><span className="absolute right-12 top-1/4 hidden font-serif text-8xl text-white/15 lg:block">⌂</span></motion.section>
+    <section className="grid gap-4 md:grid-cols-3">{[['Estimation claire', 'Prix indicatif, fourchette et explication.', '/estimer'], ['Scénarios flexibles', 'Testez des caractéristiques et hypothèses.', '/simulateurs'], ['Assistant immobilier', 'Posez vos questions au copilote intégré.', '/assistant']].map(([titre, desc, lien]) => <Link to={lien} key={titre} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md"><h2 className="font-serif text-xl font-bold">{titre}</h2><p className="mt-2 text-sm text-slate-500">{desc}</p></Link>)}</section>
 
-  return (
-    <motion.div variants={conteneur} initial="hidden" animate="visible">
-      <motion.h1 variants={element} className="text-3xl font-bold">
-        Bonjour, <span className="text-or">{user.nom}</span>
-      </motion.h1>
-      <motion.p variants={element} className="mt-2 text-sable/60">
-        Bienvenue sur votre espace d'estimation.
-      </motion.p>
+    <section className="grid gap-5 lg:grid-cols-[1.25fr_.75fr]">
+      <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"><div><h2 className="font-serif text-2xl font-bold">Suivi de vos estimations</h2><p className="mt-1 text-sm text-slate-500">Historique des repères enregistrés, tous biens confondus.</p></div>{serie.length ? <div className="mt-4"><div className="flex justify-between text-xs text-slate-500"><span>{fmt(Math.min(...serie.map((x) => x.prix)))} DH</span><span>{fmt(Math.max(...serie.map((x) => x.prix)))} DH</span></div><svg viewBox="0 0 640 210" role="img" aria-label="Graphique des estimations enregistrées dans le temps" className="mt-2 h-52 w-full"><title>Historique des estimations enregistrées; les biens peuvent être différents</title><path d="M30 10 V180 H625" fill="none" stroke="#e2e8f0" strokeWidth="2" />{serie.length > 1 && <polyline points={serie.map((x, i) => { const min = Math.min(...serie.map((v) => v.prix)); const max = Math.max(...serie.map((v) => v.prix)); const px = 42 + i * (570 / (serie.length - 1)); const py = max === min ? 95 : 165 - ((x.prix - min) / (max - min)) * 130; return `${px},${py}` }).join(' ')} fill="none" stroke="#4f46e5" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />}{serie.map((x, i) => { const min = Math.min(...serie.map((v) => v.prix)); const max = Math.max(...serie.map((v) => v.prix)); const px = serie.length === 1 ? 330 : 42 + i * (570 / (serie.length - 1)); const py = max === min ? 95 : 165 - ((x.prix - min) / (max - min)) * 130; return <g key={x.id}><circle cx={px} cy={py} r="5" fill="#4f46e5"><title>{`${x.type_bien} · ${x.ville} · ${x.libelle} · ${fmt(x.prix)} DH`}</title></circle><text x={px} y="201" textAnchor="middle" fontSize="10" fill="#64748b">{x.libelle}</text></g> })}</svg></div> : <p className="mt-5 rounded-xl bg-slate-50 p-6 text-center text-sm text-slate-500">Vos estimations apparaîtront ici après votre première simulation.</p>}<p className="mt-2 text-xs text-slate-400">Les points peuvent concerner des biens différents; ce graphique ne représente pas l’évolution d’un même bien.</p></article>
+      <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"><h2 className="font-serif text-xl font-bold">Recherche par budget</h2><p className="mt-1 text-sm text-slate-500">Retrouvez vos propres estimations sous un plafond de prix.</p><form onSubmit={chercherBudget} className="mt-4 space-y-3"><label className="block text-sm">Budget maximum (DH)<input type="number" min="0" required value={budget} onChange={(e) => setBudget(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 p-3" /></label><button className="w-full rounded-xl bg-indigo-700 px-4 py-3 font-semibold text-white">Rechercher dans mon historique</button></form>{budgetItems && <div className="mt-4 space-y-2">{budgetItems.length ? budgetItems.slice(0, 5).map((x) => <p key={x.id} className="flex justify-between gap-2 rounded-lg bg-slate-50 p-3 text-sm"><span>{x.type_bien} · {x.ville}</span><b>{fmt(x.prix)} DH</b></p>) : <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-500">Aucune estimation enregistrée sous ce budget.</p>}<p className="text-xs text-slate-400">Recherche limitée à vos estimations personnelles, aucune annonce n’est inventée.</p></div>}</article>
+    </section>
 
-      <motion.section
-        variants={element}
-        className="mt-8 rounded-3xl border border-white/10 bg-ardoise/70 p-6 backdrop-blur"
-      >
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-sable/50">
-          Modèle en service
-        </h2>
-        {erreur && <p className="mt-3 text-sm text-red-300">{erreur}</p>}
-        {info && (
-          <>
-            <p className="mt-1 text-sm text-sable/60">{info.version_modele}</p>
-            <div className="mt-5 grid gap-4 sm:grid-cols-3">
-              {[
-                ['Précision (R²)', info.r2_dh_test * 100, 1, ' %'],
-                ['Erreur médiane', info.erreur_relative_mediane * 100, 1, ' %'],
-                ['Fourchette indicative', info.marge_indicative * 100, 0, ' %'],
-              ].map(([titre, v, d, s]) => (
-                <div key={titre} className="rounded-2xl bg-white/5 p-4">
-                  <p className="text-3xl font-bold text-or">
-                    <Compteur valeur={v} decimales={d} suffixe={s} />
-                  </p>
-                  <p className="mt-1 text-xs text-sable/60">{titre}</p>
-                </div>
-              ))}
-            </div>
-            <p className="mt-4 text-xs text-sable/40">
-              Mesuré sur des données {info.donnees}. Ces chiffres ne valent pas pour le marché réel.
-            </p>
-          </>
-        )}
-      </motion.section>
-
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {prochainement.map(([titre, texte]) => (
-          <motion.div
-            key={titre}
-            variants={element}
-            className="rounded-2xl border border-white/10 bg-ardoise/50 p-5"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="font-semibold">{titre}</h3>
-              <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs text-sable/60">bientôt</span>
-            </div>
-            <p className="mt-2 text-sm text-sable/60">{texte}</p>
-          </motion.div>
-        ))}
-      </div>
-    </motion.div>
-  )
+    <section><div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="font-serif text-2xl font-bold">Estimations récentes</h2><p className="mt-1 text-sm text-slate-500">Sélectionnez deux à cinq biens pour comparer les repères.</p></div>{selection.length > 1 && <button onClick={comparer} className="rounded-xl bg-indigo-700 px-4 py-2 text-white">Comparer {selection.length}</button>}</div>{erreur && <p role="alert" className="mt-3 text-sm text-rose-700">{erreur}</p>}{!items.length ? <p className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-slate-500">Aucune estimation pour le moment. <Link className="text-indigo-700" to="/estimer">Lancer une estimation →</Link></p> : <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">{items.slice(0, 12).map((x) => <article key={x.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex justify-between gap-2"><div><b>{x.type_bien} · {x.ville}</b><p className="mt-1 text-xs text-slate-500">{x.entrees.surface} m² · {new Date(x.date).toLocaleDateString('fr-FR')}</p></div><label className="text-xs"><input type="checkbox" checked={selection.includes(x.id)} onChange={() => setSelection((s) => s.includes(x.id) ? s.filter((i) => i !== x.id) : s.length < 5 ? [...s, x.id] : s)} /> Comparer</label></div><p className="mt-4 text-2xl font-bold text-indigo-800">{fmt(x.prix)} DH</p><p className="mt-1 text-xs text-slate-500">Fourchette {fmt(x.bas)} – {fmt(x.haut)} DH · {fmt(x.prix / x.entrees.surface)} DH/m²</p><button onClick={() => ajouterFavori(x.id)} className="mt-4 text-xs font-semibold text-indigo-700">☆ Ajouter aux favoris</button><button onClick={() => telechargerFichier(`/v1/reports/estimations/${x.id}.pdf`, `immoai-${x.id}.pdf`).catch((e) => setErreur(e.message))} className="ml-4 text-xs text-slate-500">Rapport PDF</button></article>)}</div>}</section>
+    {comparaison && <section className="rounded-2xl border border-indigo-100 bg-white p-5 shadow-sm"><h2 className="font-serif text-xl font-bold">Comparaison des repères</h2><div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{comparaison.map((x) => <article key={x.id} className="rounded-xl bg-indigo-50 p-4"><b>{x.type_bien} · {x.ville}</b><p className="mt-2 text-lg font-bold">{fmt(x.prix)} DH</p><p className="text-sm text-slate-600">{fmt(x.prix / x.entrees.surface)} DH/m² · {x.entrees.surface} m²</p><p className="mt-1 text-xs text-slate-600">{x.ecart_vs_premier_pct > 0 ? '+' : ''}{x.ecart_vs_premier_pct} % par rapport au premier bien sélectionné</p></article>)}</div><p className="mt-3 text-xs text-slate-500">Comparaison de sorties du modèle, pas de biens vérifiés sur le marché.</p></section>}
+    <p className="text-xs text-slate-400">Estimations indicatives calculées sur des données simulées; elles ne représentent pas les prix réels du marché.</p>
+  </div>
 }

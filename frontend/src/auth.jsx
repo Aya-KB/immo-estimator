@@ -46,8 +46,14 @@ export function AuthProvider({ children }) {
     await connecter(email, motDePasse)
   }
 
+  async function modifierProfil(corps) {
+    const profil = await appel('/auth/me', { methode: 'PATCH', corps })
+    setUser(profil)
+    return profil
+  }
+
   return (
-    <Ctx.Provider value={{ user, pret, connecter, inscrire, deconnecter }}>
+    <Ctx.Provider value={{ user, pret, connecter, inscrire, deconnecter, modifierProfil }}>
       {children}
     </Ctx.Provider>
   )
