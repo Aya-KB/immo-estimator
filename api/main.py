@@ -61,7 +61,7 @@ BASE_DOCS = Path(__file__).resolve().parent.parent / "docs" / "assistant"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 journal = logging.getLogger("immo-api")   # jamais d'e-mail, de mot de passe ni de jeton
 
-VERSION_API = "2.2"
+VERSION_API = "2.3"
 HOTE = socket.gethostname()
 app = FastAPI(title="ImmoEstimator API", version=VERSION_API)
 app.add_middleware(CORSMiddleware, allow_origins=ORIGINES, allow_credentials=False,
@@ -1177,3 +1177,16 @@ def derive_donnees(fenetre: int = Query(200, ge=10, le=5000), a=Depends(admin)):
             "variables_en_alerte": alertes, "variables": variables,
             "regle": "PSI > 0,2 ou |écart de moyenne| > 0,5 écart-type",
             "action": "Une alerte persistante justifie de relancer le flow Prefect de réentraînement."}
+
+
+def _prechauffer_shap():
+    """Initialise SHAP au demarrage du pod (sinon le 1er appel de chaque pod coutait 7 a 10 s)."""
+    try:
+        expliquer_bien(Bien(ville=VILLES[0], type_bien=TYPES[0], surface=80, chambres=3,
+                            score_quartier=5, age=10, etage=1, jardin=0, parking=0, piscine=0))
+        journal.info("explicateur SHAP pret")
+    except Exception:
+        journal.warning("prechauffage SHAP impossible : l'explication sera initialisee au 1er appel")
+
+
+_prechauffer_shap()
