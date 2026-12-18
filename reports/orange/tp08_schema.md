@@ -1,6 +1,6 @@
 # TP08 — Schéma Orange Explain à construire sur le poste local
 
-Orange est fourni ici sous forme de graphe à reproduire dans Canvas. Le module Orange Python est bloqué par Windows Application Control dans l'environnement de développement; le fichier `.ows` ne peut donc pas être généré ni certifié depuis ce poste.
+Mise à jour du 18/12/2026 : Orange 3.41 et Orange3-Explain 0.6.11 fonctionnent dans `.venv`. Le workflow prêt à ouvrir est `reports/orange/tp08_explain.ows` (File → Data Sampler → Gradient Boosting → Explain Model, Feature Importance, ICE, Explain Prediction), généré par `src/generer_workflows_orange_tp05_tp08.py` et relu sans erreur. Le schéma ci-dessous reste la référence de construction manuelle.
 
 ## Graphe de widgets
 

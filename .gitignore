@@ -26,3 +26,5 @@ models/automl/h2o/
 
 # modele de production : necessaire a la CI et a l image Docker
 !models/prod/model.pkl
+reports/prefect/.prefect-local/
+nodered/.flows.json.backup

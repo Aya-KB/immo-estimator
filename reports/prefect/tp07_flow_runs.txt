@@ -1,0 +1,36 @@
+# prefect flow-run ls (2026-12-18, serveur http://127.0.0.1:4200)
+                                                        Flow Runs                                                         
+┌──────────────────────────────────────┬───────────────────────────┬────────────────────────┬───────────┬────────────────┐
+│                                   ID │ Flow                      │ Name                   │ State     │ When           │
+├──────────────────────────────────────┼───────────────────────────┼────────────────────────┼───────────┼────────────────┤
+│ d75d4181-f632-4dae-a5b6-e449bf7aca01 │ ImmoAI-TP08-garde-fou-XAI │ macho-mussel           │ FAILED    │ 3 minutes ago  │
+│ 286fa379-df56-4a7e-b1b9-df229cc24767 │ ImmoAI-Maroc-TP07-deploye │ tough-bonobo           │ COMPLETED │ 1 minute ago   │
+│ 89bf8c9a-c42b-4630-8c5e-b867ec3526e2 │ ImmoAI-Maroc-TP07-deploye │ classy-inchworm        │ COMPLETED │ 3 minutes ago  │
+│ f056e073-f048-423b-9adb-55966fc24bf8 │ ImmoAI-TP08-garde-fou-XAI │ lumpy-myna             │ COMPLETED │ 4 minutes ago  │
+│ b4a4703d-5dc4-4f82-8057-15c646af3c71 │ ImmoAI-TP08-garde-fou-XAI │ outstanding-chupacabra │ FAILED    │ 7 minutes ago  │
+│ 4c1105b9-28d5-449f-a96e-a337cae01d20 │ ImmoAI-TP08-garde-fou-XAI │ auburn-lion            │ FAILED    │ 8 minutes ago  │
+│ d456c4db-6de3-4655-8230-3637b186dd25 │ ImmoAI-Maroc-TP07-deploye │ vigorous-mammoth       │ FAILED    │ 9 minutes ago  │
+│ 41471e43-ad1a-4e13-b98d-543e8eab02cd │ ImmoAI-Maroc-TP07-deploye │ notorious-teal         │ COMPLETED │ 22 minutes ago │
+│ 01a28b0f-7432-74fa-96a0-5d6cecfff952 │ ImmoAI-Maroc-TP07-deploye │ hulking-macaw          │ SCHEDULED │ in 2 weeks     │
+│ 01a28b0f-7431-7a11-9b44-51bba3eeac3c │ ImmoAI-Maroc-TP07-deploye │ athletic-mongrel       │ SCHEDULED │ in 1 week      │
+│ 01a28b0f-7431-7f90-9303-739cb36abc7b │ ImmoAI-Maroc-TP07-deploye │ blond-sunfish          │ SCHEDULED │ in 2 days      │
+│ d9a2fc56-10cf-4981-bdcd-dd14061d18b4 │ ImmoAI-Maroc-TP07         │ fine-myna              │ COMPLETED │ 5 days ago     │
+│ 11b613ba-0b56-4bf2-8f85-c47289c05bce │ ImmoAI-Maroc-TP07         │ aspiring-tench         │ COMPLETED │ 5 days ago     │
+└──────────────────────────────────────┴───────────────────────────┴────────────────────────┴───────────┴────────────────┘
+
+# prefect work-pool ls
+                                    Work Pools                                    
+┌───────────┬─────────┬──────────────────────────────────────┬───────────────────┐
+│ Name      │ Type    │                                   ID │ Concurrency Limit │
+├───────────┼─────────┼──────────────────────────────────────┼───────────────────┤
+│ pool-immo │ process │ 691e1b28-7ac7-471d-a35d-08c4a8d46776 │ 1                 │
+└───────────┴─────────┴──────────────────────────────────────┴───────────────────┘
+                            (**) denotes a paused pool                            
+
+# prefect deployment ls
+                                                                                              Deployments                                                                                              
+┌──────────────────────────────────────────────────────────────────────────────┬──────────────────────────────────────────────────────────────────────────────┬───────────────────────────────────────┐
+│ Name                                                                         │ ID                                                                           │ Work Pool                             │
+├──────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────────────┼───────────────────────────────────────┤
+│ ImmoAI-Maroc-TP07-deploye/immo-hebdo                                         │ 7e77d61f-4560-42a3-924f-d1b90c7361c6                                         │ pool-immo                             │
+└──────────────────────────────────────────────────────────────────────────────┴──────────────────────────────────────────────────────────────────────────────┴───────────────────────────────────────┘

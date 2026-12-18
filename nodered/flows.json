@@ -1,1 +1,354 @@
-[{"id":"immoai-prefect-tab","type":"tab","label":"ImmoAI - Prefect","disabled":false,"info":"Relance le workflow MLOps Prefect."},{"id":"immoai-monitor-tab","type":"tab","label":"ImmoAI - Sante API","disabled":false,"info":"Controle le healthcheck de l API via le frontend local et journalise les pannes."},{"id":"immoai-prefect-inject","type":"inject","z":"immoai-prefect-tab","name":"Relancer le pipeline MLOps","props":[{"p":"payload"}],"repeat":"","crontab":"","once":false,"onceDelay":0.1,"topic":"","payload":"","payloadType":"str","x":180,"y":120,"wires":[["immoai-prefect-exec"]]},{"id":"immoai-prefect-exec","type":"exec","z":"immoai-prefect-tab","command":"powershell.exe","addpay":"","append":"-NoProfile -ExecutionPolicy Bypass -File .\\run_tp07.ps1","useSpawn":"true","timer":"120000","winHide":true,"oldrc":false,"name":"Executer Prefect","x":430,"y":120,"wires":[["immoai-prefect-out"],["immoai-prefect-err"],["immoai-prefect-rc"]]},{"id":"immoai-prefect-out","type":"debug","z":"immoai-prefect-tab","name":"Sortie Prefect","active":true,"tosidebar":true,"console":true,"tostatus":false,"complete":"payload","targetType":"msg","x":690,"y":80,"wires":[]},{"id":"immoai-prefect-err","type":"debug","z":"immoai-prefect-tab","name":"Erreurs Prefect","active":true,"tosidebar":true,"console":true,"tostatus":false,"complete":"payload","targetType":"msg","x":690,"y":120,"wires":[]},{"id":"immoai-prefect-rc","type":"debug","z":"immoai-prefect-tab","name":"Code de sortie Prefect","active":true,"tosidebar":true,"console":true,"tostatus":false,"complete":"payload","targetType":"msg","x":690,"y":160,"wires":[]},{"id":"immoai-monitor-inject","type":"inject","z":"immoai-monitor-tab","name":"Verifier toutes les 10 s","props":[{"p":"payload"}],"repeat":"10","crontab":"","once":false,"onceDelay":0.1,"topic":"","payload":"","payloadType":"date","x":180,"y":120,"wires":[["immoai-monitor-probe"]]},{"id":"immoai-monitor-probe","type":"exec","z":"immoai-monitor-tab","command":"--max-time 3 -fsS http://127.0.0.1:8080/api/health","addpay":"","append":"--max-time 3 -fsS http://127.0.0.1:8080/api/health","useSpawn":"true","timer":"5000","winHide":true,"oldrc":false,"name":"Verifier API via proxy /api/health","x":430,"y":120,"wires":[["immoai-monitor-ok"],["immoai-monitor-error"],["immoai-monitor-rc"]]},{"id":"immoai-monitor-ok","type":"debug","z":"immoai-monitor-tab","name":"API disponible","active":true,"tosidebar":true,"console":true,"tostatus":true,"complete":"payload","targetType":"msg","x":700,"y":60,"wires":[]},{"id":"immoai-monitor-error","type":"function","z":"immoai-monitor-tab","name":"Horodater l incident API","func":"const detail = String(msg.payload || 'erreur inconnue').trim();\nmsg.payload = new Date().toISOString() + ' ALERTE API ImmoAI indisponible: ' + detail;\nreturn msg;","outputs":1,"timeout":0,"noerr":0,"initialize":"","finalize":"","libs":[],"x":700,"y":180,"wires":[["immoai-monitor-log","immoai-monitor-debug"]]},{"id":"immoai-monitor-log","type":"file","z":"immoai-monitor-tab","name":"Ajouter dans reports/alertes.log","filename":"C:\\immo\\immo-estimator\\reports\\alertes.log","filenameType":"str","appendNewline":true,"createDir":true,"overwriteFile":"false","encoding":"utf8","x":980,"y":180,"wires":[[]]},{"id":"immoai-monitor-debug","type":"debug","z":"immoai-monitor-tab","name":"Incident de sante API","active":true,"tosidebar":true,"console":true,"tostatus":true,"complete":"payload","targetType":"msg","x":1000,"y":240,"wires":[]},{"id":"immoai-monitor-rc","type":"debug","z":"immoai-monitor-tab","name":"Code curl (0 = ok)","active":true,"tosidebar":true,"console":true,"tostatus":false,"complete":"payload","targetType":"msg","x":700,"y":300,"wires":[]}]
+[
+    {
+        "id": "tp07_tab_prefect",
+        "type": "tab",
+        "label": "TP07 - Declencher Prefect",
+        "disabled": false,
+        "info": "Flux 1 : cree un flow run du deploiement Prefect immo-hebdo via l API REST du serveur Prefect (port 4200)."
+    },
+    {
+        "id": "tp07_tab_modele",
+        "type": "tab",
+        "label": "TP07 - Surveiller le modele",
+        "disabled": false,
+        "info": "Flux 2 : interroge le service modele MLflow (immo-prix@production, port 8101) toutes les 10 s ; alerte horodatee dans reports/alertes_tp07.log en cas de panne."
+    },
+    {
+        "id": "tp07_f1_inject",
+        "type": "inject",
+        "z": "tp07_tab_prefect",
+        "name": "Lancer le pipeline ImmoAI",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "headers",
+                "v": "{\"Content-Type\":\"application/json\"}",
+                "vt": "json"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "{\"parameters\":{},\"tags\":[\"node-red\"]}",
+        "payloadType": "json",
+        "x": 170,
+        "y": 100,
+        "wires": [
+            [
+                "tp07_f1_http"
+            ]
+        ]
+    },
+    {
+        "id": "tp07_f1_http",
+        "type": "http request",
+        "z": "tp07_tab_prefect",
+        "name": "POST create_flow_run",
+        "method": "POST",
+        "ret": "obj",
+        "paytoqs": "ignore",
+        "url": "http://127.0.0.1:4200/api/deployments/7e77d61f-4560-42a3-924f-d1b90c7361c6/create_flow_run",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [],
+        "x": 420,
+        "y": 100,
+        "wires": [
+            [
+                "tp07_f1_change"
+            ]
+        ]
+    },
+    {
+        "id": "tp07_f1_change",
+        "type": "change",
+        "z": "tp07_tab_prefect",
+        "name": "Resume du flow run (JSONata)",
+        "rules": [
+            {
+                "t": "set",
+                "p": "payload",
+                "pt": "msg",
+                "to": "{\"http\": statusCode, \"flow_run\": payload.name, \"id\": payload.id, \"etat\": payload.state.name, \"deploiement\": payload.deployment_id, \"cree_le\": payload.created}",
+                "tot": "jsonata"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 680,
+        "y": 100,
+        "wires": [
+            [
+                "tp07_f1_debug"
+            ]
+        ]
+    },
+    {
+        "id": "tp07_f1_debug",
+        "type": "debug",
+        "z": "tp07_tab_prefect",
+        "name": "Flow run cree",
+        "active": true,
+        "tosidebar": true,
+        "console": true,
+        "tostatus": true,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "payload.etat",
+        "statusType": "msg",
+        "x": 920,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "tp07_f2_inject",
+        "type": "inject",
+        "z": "tp07_tab_modele",
+        "name": "Toutes les 10 s",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "headers",
+                "v": "{\"Content-Type\":\"application/json\"}",
+                "vt": "json"
+            }
+        ],
+        "repeat": "10",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "2",
+        "topic": "",
+        "payload": "{\"dataframe_records\": [{\"surface\": 145.0, \"chambres\": 5.0, \"score_quartier\": 3.0, \"age\": 24.0, \"etage\": 0.0, \"jardin\": 0.0, \"parking\": 0.0, \"piscine\": 0.0, \"surface_par_chambre\": 29.0, \"equipements\": 0.0, \"ville_Casablanca\": 1.0, \"ville_Rabat\": 0.0, \"ville_Marrakech\": 0.0, \"ville_Tanger\": 0.0, \"ville_Agadir\": 0.0, \"ville_Fes\": 0.0, \"ville_Meknes\": 0.0, \"ville_Oujda\": 0.0, \"ville_Kenitra\": 0.0, \"ville_El Jadida\": 0.0, \"type_appartement\": 1.0, \"type_maison\": 0.0, \"type_studio\": 0.0, \"type_villa\": 0.0, \"type_riad\": 0.0}]}",
+        "payloadType": "json",
+        "x": 160,
+        "y": 100,
+        "wires": [
+            [
+                "tp07_f2_http"
+            ]
+        ]
+    },
+    {
+        "id": "tp07_f2_http",
+        "type": "http request",
+        "z": "tp07_tab_modele",
+        "name": "POST /invocations (MLflow)",
+        "method": "POST",
+        "ret": "obj",
+        "paytoqs": "ignore",
+        "url": "http://127.0.0.1:8101/invocations",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [],
+        "x": 390,
+        "y": 100,
+        "wires": [
+            [
+                "tp07_f2_switch"
+            ]
+        ]
+    },
+    {
+        "id": "tp07_f2_switch",
+        "type": "switch",
+        "z": "tp07_tab_modele",
+        "name": "Code HTTP",
+        "property": "statusCode",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "200",
+                "vt": "num"
+            },
+            {
+                "t": "btwn",
+                "v": "400",
+                "vt": "num",
+                "v2": "499",
+                "v2t": "num"
+            },
+            {
+                "t": "gte",
+                "v": "500",
+                "vt": "num"
+            }
+        ],
+        "checkall": "false",
+        "repair": false,
+        "outputs": 3,
+        "x": 620,
+        "y": 100,
+        "wires": [
+            [
+                "tp07_f2_ok"
+            ],
+            [
+                "tp07_f2_4xx"
+            ],
+            [
+                "tp07_f2_5xx"
+            ]
+        ]
+    },
+    {
+        "id": "tp07_f2_ok",
+        "type": "change",
+        "z": "tp07_tab_modele",
+        "name": "Prix predit (DH)",
+        "rules": [
+            {
+                "t": "set",
+                "p": "payload",
+                "pt": "msg",
+                "to": "{\"statut\": \"OK\", \"log_prix\": payload.predictions[0], \"prix_dh\": $round($power(2.718281828459045, payload.predictions[0]))}",
+                "tot": "jsonata"
+            }
+        ],
+        "x": 840,
+        "y": 60,
+        "wires": [
+            [
+                "tp07_f2_debug_ok"
+            ]
+        ]
+    },
+    {
+        "id": "tp07_f2_debug_ok",
+        "type": "debug",
+        "z": "tp07_tab_modele",
+        "name": "Modele OK",
+        "active": true,
+        "tosidebar": true,
+        "console": true,
+        "tostatus": true,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "payload.prix_dh",
+        "statusType": "msg",
+        "x": 1040,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "tp07_f2_4xx",
+        "type": "debug",
+        "z": "tp07_tab_modele",
+        "name": "Requete refusee (4xx)",
+        "active": true,
+        "tosidebar": true,
+        "console": true,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "x": 860,
+        "y": 120,
+        "wires": []
+    },
+    {
+        "id": "tp07_f2_5xx",
+        "type": "debug",
+        "z": "tp07_tab_modele",
+        "name": "Erreur serveur modele (5xx)",
+        "active": true,
+        "tosidebar": true,
+        "console": true,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "x": 870,
+        "y": 160,
+        "wires": []
+    },
+    {
+        "id": "tp07_f2_catch",
+        "type": "catch",
+        "z": "tp07_tab_modele",
+        "name": "Panne service modele",
+        "scope": [
+            "tp07_f2_http"
+        ],
+        "uncaught": false,
+        "x": 170,
+        "y": 240,
+        "wires": [
+            [
+                "tp07_f2_horodate"
+            ]
+        ]
+    },
+    {
+        "id": "tp07_f2_horodate",
+        "type": "change",
+        "z": "tp07_tab_modele",
+        "name": "Ligne ALERTE horodatee",
+        "rules": [
+            {
+                "t": "set",
+                "p": "payload",
+                "pt": "msg",
+                "to": "$now() & \" ALERTE modele immo-prix@production indisponible (http://127.0.0.1:8101/invocations) : \" & error.message",
+                "tot": "jsonata"
+            }
+        ],
+        "x": 420,
+        "y": 240,
+        "wires": [
+            [
+                "tp07_f2_debug_alerte",
+                "tp07_f2_file"
+            ]
+        ]
+    },
+    {
+        "id": "tp07_f2_debug_alerte",
+        "type": "debug",
+        "z": "tp07_tab_modele",
+        "name": "ALERTE",
+        "active": true,
+        "tosidebar": true,
+        "console": true,
+        "tostatus": true,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 660,
+        "y": 220,
+        "wires": []
+    },
+    {
+        "id": "tp07_f2_file",
+        "type": "file",
+        "z": "tp07_tab_modele",
+        "name": "Journal alertes_tp07.log",
+        "filename": "C:\\immo\\immo-estimator\\reports\\alertes_tp07.log",
+        "filenameType": "str",
+        "appendNewline": true,
+        "createDir": true,
+        "overwriteFile": "false",
+        "encoding": "utf8",
+        "x": 690,
+        "y": 270,
+        "wires": [
+            []
+        ]
+    }
+]

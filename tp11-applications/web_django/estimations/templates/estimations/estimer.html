@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ImmoAI Maroc - Django</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem;color:#1f2937}
+form p{display:flex;justify-content:space-between;gap:1rem;margin:.4rem 0}
+input,select{padding:.3rem}button{padding:.6rem 1.2rem;background:#0f766e;color:#fff;border:0;border-radius:6px}
+.ok{background:#ecfdf5;border:1px solid #10b981;padding:1rem;border-radius:6px}
+.err{background:#fef2f2;border:1px solid #ef4444;padding:1rem;border-radius:6px}
+.errorlist{color:#b91c1c;margin:0}table{width:100%;border-collapse:collapse;font-size:.85rem}
+td,th{border-bottom:1px solid #e5e7eb;padding:.3rem;text-align:left}small,code{color:#6b7280}
+</style></head><body>
+<h1>ImmoAI Maroc - estimation (Django + API FastAPI)</h1>
+<form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit">Estimer</button></form>
+{% if erreur %}<p class="err" id="erreur">{{ erreur }}</p>{% endif %}
+{% if resultat %}<div class="ok" id="resultat"><strong>Prix estime : {{ resultat.prix }} DH</strong><br>
+Fourchette : {{ resultat.bas }} - {{ resultat.haut }} DH<br>
+<small>Modele : {{ resultat.version_modele }} - reference <code id="request-id">{{ resultat.request_id }}</code></small></div>{% endif %}
+<h2>Historique (10 dernieres)</h2>
+<table><tr><th>Date</th><th>Bien</th><th>Prix</th><th>Reference</th></tr>
+{% for v in historique %}<tr><td>{{ v.date|date:"d/m/Y H:i" }}</td><td>{{ v }}</td><td>{{ v.prix }}</td><td><code>{{ v.request_id|truncatechars:13 }}</code></td></tr>
+{% empty %}<tr><td colspan="4">Aucune estimation.</td></tr>{% endfor %}</table>
+</body></html>

@@ -1,19 +1,32 @@
-# Workflow Orange TP5 — ImmoAI Maroc
+# Orange — ImmoAI Maroc (outil low-code retenu, KNIME écarté)
+
+Orange 3.41.0 + Orange3-Explain 0.6.11 installés dans `.venv`. Données : `data/prepare/immobilier_orange.tab`
+(2000 biens **simulés**, cible continue `prix` en DH, `ville` et `type_bien` catégorielles).
 
 ## Fichiers
 
-- `comparaison_gradient_boosting.ows` : workflow Orange à ouvrir dans Orange Canvas.
-- `data/prepare/immobilier_orange.tab` : table Orange prête à charger, avec `prix` défini comme cible continue.
-- Le workflow relie **File → Gradient Boosting → Test and Score** et charge les données du fichier. L'évaluation est configurée en validation croisée à 5 plis.
+| Fichier | Contenu |
+|---|---|
+| `resultats_orange.md` / `.json` | **Résultats réels** : 6 learners, Test and Score sur test 25 %, validation croisée 5 plis, RF 10 vs 100, modèle retenu et justification |
+| `tp05_comparaison_6_learners.ows` | File → Data Sampler 75 % → Linear Regression, kNN (+Normalize), Tree, Random Forest, Gradient Boosting, SVM (+Normalize) → Test and Score (Test on test data) ; Gradient Boosting → Save Model |
+| `tp08_explain.ows` | File → Data Sampler → Gradient Boosting → Explain Model (SHAP), Feature Importance (permutation), ICE, Explain Prediction |
+| `comparaison_modeles_tp05.ows`, `comparaison_gradient_boosting.ows` | Workflows précédents (validation croisée 5 plis) |
+| `../../models/orange/immo_orange_meilleur.pkcls` | Gradient Boosting Orange entraîné (widget **Load Model**) |
+
+Résumé (jeu test 25 %) : Gradient Boosting R² 0,9635 ; Random Forest 0,9312 ; Linear Regression 0,8971 ; kNN 0,8904 ; Tree 0,8882 ; SVM −0,0818.
+Random Forest 10 arbres 0,9209 contre 100 arbres 0,9312.
 
 ## Exécution
 
-Depuis la racine du projet :
-
 ```powershell
-.\.venv\Scripts\python.exe src\generer_workflow_orange.py
+.\.venv\Scripts\python.exe src\orange_tp05.py                        # protocole complet + modèle .pkcls
+.\.venv\Scripts\python.exe src\generer_workflows_orange_tp05_tp08.py  # régénère les .ows TP5/TP8
+.\.venv\Scripts\python.exe -m Orange.canvas                           # interface graphique
 ```
 
-Ouvre ensuite `reports\orange\comparaison_gradient_boosting.ows` dans Orange3 3.41.0. Le fichier de données utilise un chemin absolu pour s'ouvrir directement dans cet environnement; relance le script si le projet est déplacé. Dans Orange, lance **Test and Score** pour lire les résultats. Le modèle du workflow est le Gradient Boosting TP5; le candidat final de production reste celui du TP8.
+Dans l'interface : ouvrir le `.ows`, double-cliquer **Test and Score** pour lire R², RMSE, MAE, puis faire les captures.
+Les `.ows` contiennent un chemin absolu vers le `.tab` : relancer le générateur si le projet est déplacé.
+Le Data Sampler de l'interface utilise sa propre graine : les scores affichés peuvent différer légèrement du script.
+Les réglages du widget Preprocess (Normalize) et de certains learners sont à vérifier à l'ouverture.
 
-Toutes les lignes sont simulées. Les scores comparent des modèles sur ce jeu artificiel et ne sont pas des mesures de prix immobiliers réels.
+Toutes les lignes sont simulées : les scores comparent des modèles sur un jeu artificiel, pas sur le marché réel.

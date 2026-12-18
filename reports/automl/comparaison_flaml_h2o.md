@@ -1,5 +1,7 @@
 # Comparaison des frameworks TP5/TP6
 
+> Document de travail conservé pour traçabilité. **Pour la présentation, utiliser `automl_vs_reference.md`** : chaque AutoML y est comparé au modèle de référence, pas FLAML contre H2O.
+
 Jeu simulé; 1 500 lignes apprentissage, 500 test. Le test est réservé à l’évaluation finale. Les algorithmes sont limités aux familles nommées dans les TP.
 
 | Framework | Famille retenue | CV (interne) | R² DH test | MAE DH test | Erreur médiane | Durée (s) |

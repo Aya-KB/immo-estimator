@@ -1,0 +1,8 @@
+node_modules/
+.expo/
+dist/
+db.sqlite3
+.env
+tmp/
+__pycache__/
+app_mobile/.claude/

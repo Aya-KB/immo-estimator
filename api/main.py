@@ -162,6 +162,11 @@ def charger_modele():
     MODELE["meta"] = json.load(open("models/prod/meta.json"))
     MODELE["version"] = "immo-prix v%s (%s)" % (MODELE["meta"]["version_registre"],
                                                 MODELE["meta"]["algorithme"])
+    # echauffement : la premiere prediction a froid coutait plusieurs secondes
+    X, _ = construire(pd.DataFrame([{"ville": VILLES[0], "type_bien": TYPES[0], "surface": 80,
+                                     "chambres": 3, "score_quartier": 5, "age": 10, "etage": 1,
+                                     "jardin": 0, "parking": 0, "piscine": 0}]))
+    MODELE["m"].predict(X)
 
 
 init_db()
