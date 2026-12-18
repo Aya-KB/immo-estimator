@@ -1,14 +1,19 @@
+import os
 import subprocess, sys, json, yaml, joblib, mlflow, mlflow.sklearn
+from contextlib import nullcontext
 import pandas as pd
 
 P = yaml.safe_load(open('params.yaml'))
 mlflow.set_tracking_uri('http://127.0.0.1:5000')
-mlflow.set_experiment('immo-pipeline')
+is_mlflow_project_run = bool(os.environ.get('MLFLOW_RUN_ID'))
+if not is_mlflow_project_run:
+    mlflow.set_experiment('immo-pipeline')
 
 # types que nous avons examines et acceptons : modeles entraines par ce pipeline
 TYPES_SURS = ['sklearn.ensemble._hist_gradient_boosting.predictor.TreePredictor']
 
-with mlflow.start_run(run_name='pipeline'):
+parent_run = nullcontext() if is_mlflow_project_run else mlflow.start_run(run_name='pipeline')
+with parent_run:
     for etape in ['preparer', 'entrainer', 'evaluer']:
         with mlflow.start_run(run_name=etape, nested=True):
             subprocess.run([sys.executable, f'src/{etape}.py'], check=True)

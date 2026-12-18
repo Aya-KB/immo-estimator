@@ -1,0 +1,4 @@
+# Environnement d'expérimentation seulement; API de production inchangée.
+# H2O-3 requiert Java (Java 17 installé sur le poste).
+flaml[automl]==2.8.0
+h2o==3.46.0.12

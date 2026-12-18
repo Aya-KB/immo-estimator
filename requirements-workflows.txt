@@ -1,0 +1,5 @@
+# Orchestration du TP07 dans l'environnement de développement.
+# Prefect 3.9.6 a été exécuté avec FastAPI 0.165.2 dans le venv du projet.
+prefect==3.9.6
+dvc==3.67.1
+pygit2==1.21.0

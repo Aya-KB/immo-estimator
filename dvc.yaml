@@ -1,0 +1,41 @@
+stages:
+  preparer:
+    cmd: '.\.venv\Scripts\python.exe src\preparer.py'
+    deps:
+      - data/brut/immobilier_simule.csv
+      - src/commun.py
+      - src/preparer.py
+    params:
+      - preparation
+    outs:
+      - data/prepare/train.csv
+      - data/prepare/test.csv
+  entrainer:
+    cmd: '.\.venv\Scripts\python.exe src\entrainer.py'
+    deps:
+      - data/prepare/train.csv
+      - src/entrainer.py
+    params:
+      - entrainement
+    outs:
+      - models/model.pkl
+  evaluer:
+    cmd: '.\.venv\Scripts\python.exe src\evaluer.py --out-dir reports/dvc'
+    deps:
+      - data/prepare/test.csv
+      - models/model.pkl
+      - src/evaluer.py
+    outs:
+      - reports/dvc/predictions.png
+    metrics:
+      - reports/dvc/metrics.json
+  quality_gate:
+    cmd: '.\.venv\Scripts\python.exe src\quality_gate.py --metrics reports/dvc/metrics.json'
+    deps:
+      - reports/dvc/metrics.json
+      - src/quality_gate.py
+      - params.yaml
+    params:
+      - validation
+    outs:
+      - reports/dvc/quality_gate.json

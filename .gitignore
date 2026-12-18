@@ -6,7 +6,20 @@ mlartifacts/
 mlflow.db
 *.pkl
 node_modules/
+.dvc_remote/
+.dvc/state/
 
 .env
+.env.local
+.tp04-lab*/
 certs/
 data/app.db
+
+# sorties d'execution et fichiers lourds (non livrables)
+.tp04-*/
+frontend/dist/
+logs/
+reports/*.log
+reports/frontend-port-forward.*
+reports/prefect/*.db*
+models/automl/h2o/

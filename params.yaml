@@ -2,11 +2,22 @@ preparation:
   test_size: 0.25
   random_state: 42
 entrainement:
-  algorithme: boosting
+  algorithme: boosting_monotone
   boosting:
     max_iter: 300
     learning_rate: 0.08
     max_depth: 6
+  boosting_monotone:
+    max_iter: 300
+    learning_rate: 0.08
+    max_depth: 6
+    monotonie:
+      surface: 1
+      score_quartier: 1
+      age: -1
+      jardin: 1
+      parking: 1
+      piscine: 1
   ridge:
     alpha: 1.0
 validation:

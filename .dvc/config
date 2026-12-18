@@ -1,0 +1,7 @@
+[cache]
+    dir = cache
+[core]
+    remote = local
+    site_cache_dir = .dvc/state
+['remote "local"']
+    url = ../.dvc_remote

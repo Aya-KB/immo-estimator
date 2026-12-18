@@ -1,0 +1,4 @@
+# Outils d'exploration des modèles des TP (non requis par l'API de production).
+Orange3==3.41.0
+lime==0.2.0.1
+fairlearn==0.15.0
