@@ -17,7 +17,7 @@ spec:
         runAsNonRoot: true
       containers:
       - name: frontend
-        image: immo-front:2.0
+        image: immo-front:2.2
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8080

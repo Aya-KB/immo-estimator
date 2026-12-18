@@ -101,3 +101,9 @@ def test_derive_reservee_admin_et_calculee():
         client.post("/v1/estimate", json=dict(BIEN, type_bien="villa", surface=900 + i, chambres=6), headers=h)
     d = client.get("/admin/drift", headers=ha).json()
     assert d["statut"] == "alerte" and "surface" in d["variables_en_alerte"]
+
+
+def test_budget_signale_le_plafond_de_la_grille():
+    h = entetes("b2@test.ma")
+    villes = client.get("/v1/budget/potentiel?budget=50000000", headers=h).json()["villes"]
+    assert all(v["au_plafond"] for v in villes if v["accessible"])
