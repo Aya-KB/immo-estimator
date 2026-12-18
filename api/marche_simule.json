@@ -1,0 +1,2414 @@
+{
+  "nature": "simulee",
+  "source": "data/brut/immobilier_simule.csv",
+  "total_biens_simules": 2000,
+  "types": [
+    "appartement",
+    "maison",
+    "riad",
+    "studio",
+    "villa"
+  ],
+  "villes": [
+    {
+      "ville": "Agadir",
+      "echantillon": 176,
+      "q1_dh": 582500,
+      "mediane_dh": 903000,
+      "q3_dh": 1545500,
+      "par_type": [
+        {
+          "type_bien": "appartement",
+          "echantillon": 84,
+          "q1_dh": 614500,
+          "mediane_dh": 751000,
+          "q3_dh": 1147750
+        },
+        {
+          "type_bien": "maison",
+          "echantillon": 34,
+          "q1_dh": 1119750,
+          "mediane_dh": 1419500,
+          "q3_dh": 1684500
+        },
+        {
+          "type_bien": "studio",
+          "echantillon": 28,
+          "q1_dh": 212750,
+          "mediane_dh": 258000,
+          "q3_dh": 345000
+        },
+        {
+          "type_bien": "villa",
+          "echantillon": 30,
+          "q1_dh": 2943000,
+          "mediane_dh": 4317500,
+          "q3_dh": 4982500
+        }
+      ],
+      "quartiers": [
+        {
+          "quartier": "Anza",
+          "echantillon": 15,
+          "q1_dh": 276000,
+          "mediane_dh": 617000,
+          "q3_dh": 1076000,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 4,
+              "q1_dh": 691250,
+              "mediane_dh": 845500,
+              "q3_dh": 1025500
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 7,
+              "q1_dh": 209000,
+              "mediane_dh": 237000,
+              "q3_dh": 330000
+            }
+          ]
+        },
+        {
+          "quartier": "Cite Dakhla",
+          "echantillon": 17,
+          "q1_dh": 628000,
+          "mediane_dh": 955000,
+          "q3_dh": 1950000,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 7,
+              "q1_dh": 594000,
+              "mediane_dh": 637000,
+              "q3_dh": 826500
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 3,
+              "q1_dh": 1079500,
+              "mediane_dh": 1308000,
+              "q3_dh": 1395500
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 5,
+              "q1_dh": 2189000,
+              "mediane_dh": 2430000,
+              "q3_dh": 4361000
+            }
+          ]
+        },
+        {
+          "quartier": "Founty",
+          "echantillon": 45,
+          "q1_dh": 675000,
+          "mediane_dh": 1140000,
+          "q3_dh": 1746000,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 23,
+              "q1_dh": 618000,
+              "mediane_dh": 816000,
+              "q3_dh": 1083000
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 12,
+              "q1_dh": 1531500,
+              "mediane_dh": 1723500,
+              "q3_dh": 1968750
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 4,
+              "q1_dh": 252500,
+              "mediane_dh": 283500,
+              "q3_dh": 375000
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 6,
+              "q1_dh": 4984500,
+              "mediane_dh": 6045500,
+              "q3_dh": 6385000
+            }
+          ]
+        },
+        {
+          "quartier": "Hay Mohammadi",
+          "echantillon": 31,
+          "q1_dh": 315500,
+          "mediane_dh": 725000,
+          "q3_dh": 1102000,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 15,
+              "q1_dh": 652000,
+              "mediane_dh": 730000,
+              "q3_dh": 978500
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 5,
+              "q1_dh": 772000,
+              "mediane_dh": 805000,
+              "q3_dh": 1437000
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 8,
+              "q1_dh": 199500,
+              "mediane_dh": 221500,
+              "q3_dh": 252250
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 3,
+              "q1_dh": 3231500,
+              "mediane_dh": 3541000,
+              "q3_dh": 3595000
+            }
+          ]
+        },
+        {
+          "quartier": "Sonaba",
+          "echantillon": 35,
+          "q1_dh": 649500,
+          "mediane_dh": 893000,
+          "q3_dh": 1895500,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 16,
+              "q1_dh": 616000,
+              "mediane_dh": 715500,
+              "q3_dh": 783500
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 8,
+              "q1_dh": 891250,
+              "mediane_dh": 1151500,
+              "q3_dh": 1542750
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 9,
+              "q1_dh": 2574000,
+              "mediane_dh": 3110000,
+              "q3_dh": 4588000
+            }
+          ]
+        },
+        {
+          "quartier": "Talborjt",
+          "echantillon": 33,
+          "q1_dh": 576000,
+          "mediane_dh": 1242000,
+          "q3_dh": 1550000,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 19,
+              "q1_dh": 586500,
+              "mediane_dh": 1109000,
+              "q3_dh": 1495000
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 4,
+              "q1_dh": 1254500,
+              "mediane_dh": 1309000,
+              "q3_dh": 1390250
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 5,
+              "q1_dh": 318000,
+              "mediane_dh": 345000,
+              "q3_dh": 452000
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 5,
+              "q1_dh": 4300000,
+              "mediane_dh": 4477000,
+              "q3_dh": 5073000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ville": "Casablanca",
+      "echantillon": 486,
+      "q1_dh": 765250,
+      "mediane_dh": 1295000,
+      "q3_dh": 2057750,
+      "par_type": [
+        {
+          "type_bien": "appartement",
+          "echantillon": 220,
+          "q1_dh": 890000,
+          "mediane_dh": 1159500,
+          "q3_dh": 1472250
+        },
+        {
+          "type_bien": "maison",
+          "echantillon": 123,
+          "q1_dh": 1258500,
+          "mediane_dh": 1713000,
+          "q3_dh": 2388500
+        },
+        {
+          "type_bien": "studio",
+          "echantillon": 77,
+          "q1_dh": 351000,
+          "mediane_dh": 429000,
+          "q3_dh": 546000
+        },
+        {
+          "type_bien": "villa",
+          "echantillon": 66,
+          "q1_dh": 3933500,
+          "mediane_dh": 5283000,
+          "q3_dh": 7327250
+        }
+      ],
+      "quartiers": [
+        {
+          "quartier": "Ain Diab",
+          "echantillon": 39,
+          "q1_dh": 876500,
+          "mediane_dh": 1477000,
+          "q3_dh": 2489500,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 18,
+              "q1_dh": 970000,
+              "mediane_dh": 1192000,
+              "q3_dh": 1504750
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 11,
+              "q1_dh": 1787000,
+              "mediane_dh": 2481000,
+              "q3_dh": 2836500
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 5,
+              "q1_dh": 389000,
+              "mediane_dh": 475000,
+              "q3_dh": 478000
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 5,
+              "q1_dh": 5076000,
+              "mediane_dh": 8767000,
+              "q3_dh": 9386000
+            }
+          ]
+        },
+        {
+          "quartier": "Ain Sebaa",
+          "echantillon": 46,
+          "q1_dh": 858250,
+          "mediane_dh": 1128500,
+          "q3_dh": 1647500,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 26,
+              "q1_dh": 776500,
+              "mediane_dh": 1058500,
+              "q3_dh": 1323250
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 11,
+              "q1_dh": 973000,
+              "mediane_dh": 1604000,
+              "q3_dh": 2052000
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 3,
+              "q1_dh": 290500,
+              "mediane_dh": 325000,
+              "q3_dh": 388500
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 6,
+              "q1_dh": 3970250,
+              "mediane_dh": 5206000,
+              "q3_dh": 6940500
+            }
+          ]
+        },
+        {
+          "quartier": "Anfa",
+          "echantillon": 42,
+          "q1_dh": 837000,
+          "mediane_dh": 1448500,
+          "q3_dh": 1881750,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 18,
+              "q1_dh": 960750,
+              "mediane_dh": 1220000,
+              "q3_dh": 1575000
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 13,
+              "q1_dh": 1457000,
+              "mediane_dh": 1634000,
+              "q3_dh": 1949000
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 7,
+              "q1_dh": 436000,
+              "mediane_dh": 537000,
+              "q3_dh": 563000
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 4,
+              "q1_dh": 5860250,
+              "mediane_dh": 6423000,
+              "q3_dh": 7238500
+            }
+          ]
+        },
+        {
+          "quartier": "Bourgogne",
+          "echantillon": 25,
+          "q1_dh": 922000,
+          "mediane_dh": 1355000,
+          "q3_dh": 1608000,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 18,
+              "q1_dh": 973750,
+              "mediane_dh": 1343000,
+              "q3_dh": 1599750
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 4,
+              "q1_dh": 1439000,
+              "mediane_dh": 1604500,
+              "q3_dh": 1771750
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 3,
+              "q1_dh": 328000,
+              "mediane_dh": 359000,
+              "q3_dh": 413500
+            }
+          ]
+        },
+        {
+          "quartier": "Californie",
+          "echantillon": 52,
+          "q1_dh": 939000,
+          "mediane_dh": 1281500,
+          "q3_dh": 1958250,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 25,
+              "q1_dh": 945000,
+              "mediane_dh": 1221000,
+              "q3_dh": 1415000
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 14,
+              "q1_dh": 1170500,
+              "mediane_dh": 1526000,
+              "q3_dh": 2233500
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 5,
+              "q1_dh": 247000,
+              "mediane_dh": 396000,
+              "q3_dh": 577000
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 8,
+              "q1_dh": 3977000,
+              "mediane_dh": 5753000,
+              "q3_dh": 7502250
+            }
+          ]
+        },
+        {
+          "quartier": "Gauthier",
+          "echantillon": 38,
+          "q1_dh": 1213250,
+          "mediane_dh": 1704500,
+          "q3_dh": 2730750,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 17,
+              "q1_dh": 961000,
+              "mediane_dh": 1477000,
+              "q3_dh": 1764000
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 13,
+              "q1_dh": 1669000,
+              "mediane_dh": 2184000,
+              "q3_dh": 2884000
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 3,
+              "q1_dh": 385500,
+              "mediane_dh": 422000,
+              "q3_dh": 498000
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 5,
+              "q1_dh": 3258000,
+              "mediane_dh": 7122000,
+              "q3_dh": 7332000
+            }
+          ]
+        },
+        {
+          "quartier": "Hay Hassani",
+          "echantillon": 64,
+          "q1_dh": 621000,
+          "mediane_dh": 1025500,
+          "q3_dh": 1520250,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 26,
+              "q1_dh": 795000,
+              "mediane_dh": 995000,
+              "q3_dh": 1243500
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 16,
+              "q1_dh": 938000,
+              "mediane_dh": 1214000,
+              "q3_dh": 1520250
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 12,
+              "q1_dh": 344500,
+              "mediane_dh": 388000,
+              "q3_dh": 430750
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 10,
+              "q1_dh": 3470000,
+              "mediane_dh": 5030500,
+              "q3_dh": 7103250
+            }
+          ]
+        },
+        {
+          "quartier": "Maarif",
+          "echantillon": 81,
+          "q1_dh": 967000,
+          "mediane_dh": 1630000,
+          "q3_dh": 2584000,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 35,
+              "q1_dh": 971500,
+              "mediane_dh": 1316000,
+              "q3_dh": 1700000
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 21,
+              "q1_dh": 1704000,
+              "mediane_dh": 2152000,
+              "q3_dh": 2609000
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 11,
+              "q1_dh": 420000,
+              "mediane_dh": 538000,
+              "q3_dh": 564000
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 14,
+              "q1_dh": 4230500,
+              "mediane_dh": 5245500,
+              "q3_dh": 7204750
+            }
+          ]
+        },
+        {
+          "quartier": "Sidi Maarouf",
+          "echantillon": 70,
+          "q1_dh": 564500,
+          "mediane_dh": 1080500,
+          "q3_dh": 1977500,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 26,
+              "q1_dh": 925250,
+              "mediane_dh": 1042000,
+              "q3_dh": 1280500
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 15,
+              "q1_dh": 1320000,
+              "mediane_dh": 2088000,
+              "q3_dh": 2455000
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 20,
+              "q1_dh": 356250,
+              "mediane_dh": 469000,
+              "q3_dh": 567500
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 9,
+              "q1_dh": 4578000,
+              "mediane_dh": 5460000,
+              "q3_dh": 7226000
+            }
+          ]
+        },
+        {
+          "quartier": "Sidi Moumen",
+          "echantillon": 29,
+          "q1_dh": 517000,
+          "mediane_dh": 953000,
+          "q3_dh": 1467000,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 11,
+              "q1_dh": 564500,
+              "mediane_dh": 636000,
+              "q3_dh": 1094500
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 5,
+              "q1_dh": 962000,
+              "mediane_dh": 1372000,
+              "q3_dh": 1611000
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 8,
+              "q1_dh": 370250,
+              "mediane_dh": 390500,
+              "q3_dh": 430000
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 5,
+              "q1_dh": 3680000,
+              "mediane_dh": 4782000,
+              "q3_dh": 5178000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ville": "El Jadida",
+      "echantillon": 78,
+      "q1_dh": 429250,
+      "mediane_dh": 713500,
+      "q3_dh": 1158000,
+      "par_type": [
+        {
+          "type_bien": "appartement",
+          "echantillon": 40,
+          "q1_dh": 431750,
+          "mediane_dh": 588500,
+          "q3_dh": 765500
+        },
+        {
+          "type_bien": "maison",
+          "echantillon": 20,
+          "q1_dh": 862750,
+          "mediane_dh": 1067500,
+          "q3_dh": 1303250
+        },
+        {
+          "type_bien": "studio",
+          "echantillon": 9,
+          "q1_dh": 155000,
+          "mediane_dh": 191000,
+          "q3_dh": 277000
+        },
+        {
+          "type_bien": "villa",
+          "echantillon": 9,
+          "q1_dh": 3010000,
+          "mediane_dh": 3570000,
+          "q3_dh": 4304000
+        }
+      ],
+      "quartiers": [
+        {
+          "quartier": "Centre-ville",
+          "echantillon": 18,
+          "q1_dh": 490000,
+          "mediane_dh": 777500,
+          "q3_dh": 1116750,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 10,
+              "q1_dh": 490000,
+              "mediane_dh": 688000,
+              "q3_dh": 937500
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 5,
+              "q1_dh": 1008000,
+              "mediane_dh": 1143000,
+              "q3_dh": 1344000
+            }
+          ]
+        },
+        {
+          "quartier": "Hay Al Matar",
+          "echantillon": 17,
+          "q1_dh": 374000,
+          "mediane_dh": 594000,
+          "q3_dh": 896000,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 8,
+              "q1_dh": 371000,
+              "mediane_dh": 539500,
+              "q3_dh": 609750
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 5,
+              "q1_dh": 817000,
+              "mediane_dh": 896000,
+              "q3_dh": 1251000
+            }
+          ]
+        },
+        {
+          "quartier": "Mazagan",
+          "echantillon": 11,
+          "q1_dh": 592500,
+          "mediane_dh": 878000,
+          "q3_dh": 1965000,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 5,
+              "q1_dh": 505000,
+              "mediane_dh": 523000,
+              "q3_dh": 662000
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 3,
+              "q1_dh": 804500,
+              "mediane_dh": 878000,
+              "q3_dh": 907500
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 3,
+              "q1_dh": 2971000,
+              "mediane_dh": 3010000,
+              "q3_dh": 3256000
+            }
+          ]
+        },
+        {
+          "quartier": "Plateau",
+          "echantillon": 23,
+          "q1_dh": 398000,
+          "mediane_dh": 583000,
+          "q3_dh": 1081000,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 14,
+              "q1_dh": 473500,
+              "mediane_dh": 657500,
+              "q3_dh": 920750
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 5,
+              "q1_dh": 171000,
+              "mediane_dh": 191000,
+              "q3_dh": 225000
+            }
+          ]
+        },
+        {
+          "quartier": "Sidi Bouzid",
+          "echantillon": 9,
+          "q1_dh": 581000,
+          "mediane_dh": 994000,
+          "q3_dh": 1381000,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 3,
+              "q1_dh": 436000,
+              "mediane_dh": 494000,
+              "q3_dh": 585500
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 5,
+              "q1_dh": 994000,
+              "mediane_dh": 1240000,
+              "q3_dh": 1381000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ville": "Fes",
+      "echantillon": 164,
+      "q1_dh": 497500,
+      "mediane_dh": 756000,
+      "q3_dh": 1277000,
+      "par_type": [
+        {
+          "type_bien": "appartement",
+          "echantillon": 71,
+          "q1_dh": 495500,
+          "mediane_dh": 655000,
+          "q3_dh": 800000
+        },
+        {
+          "type_bien": "maison",
+          "echantillon": 35,
+          "q1_dh": 642500,
+          "mediane_dh": 1002000,
+          "q3_dh": 1252000
+        },
+        {
+          "type_bien": "riad",
+          "echantillon": 17,
+          "q1_dh": 1243000,
+          "mediane_dh": 1334000,
+          "q3_dh": 2152000
+        },
+        {
+          "type_bien": "studio",
+          "echantillon": 21,
+          "q1_dh": 213000,
+          "mediane_dh": 248000,
+          "q3_dh": 295000
+        },
+        {
+          "type_bien": "villa",
+          "echantillon": 20,
+          "q1_dh": 2182000,
+          "mediane_dh": 3248000,
+          "q3_dh": 4187000
+        }
+      ],
+      "quartiers": [
+        {
+          "quartier": "Atlas",
+          "echantillon": 28,
+          "q1_dh": 598750,
+          "mediane_dh": 851500,
+          "q3_dh": 1349500,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 10,
+              "q1_dh": 606250,
+              "mediane_dh": 661500,
+              "q3_dh": 779250
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 9,
+              "q1_dh": 912000,
+              "mediane_dh": 1230000,
+              "q3_dh": 1270000
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 4,
+              "q1_dh": 230250,
+              "mediane_dh": 241500,
+              "q3_dh": 253750
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 5,
+              "q1_dh": 3682000,
+              "mediane_dh": 4015000,
+              "q3_dh": 4144000
+            }
+          ]
+        },
+        {
+          "quartier": "Medina",
+          "echantillon": 17,
+          "q1_dh": 1243000,
+          "mediane_dh": 1334000,
+          "q3_dh": 2152000,
+          "par_type": [
+            {
+              "type_bien": "riad",
+              "echantillon": 17,
+              "q1_dh": 1243000,
+              "mediane_dh": 1334000,
+              "q3_dh": 2152000
+            }
+          ]
+        },
+        {
+          "quartier": "Narjiss",
+          "echantillon": 41,
+          "q1_dh": 400000,
+          "mediane_dh": 640000,
+          "q3_dh": 1016000,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 21,
+              "q1_dh": 492000,
+              "mediane_dh": 671000,
+              "q3_dh": 872000
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 10,
+              "q1_dh": 621750,
+              "mediane_dh": 821000,
+              "q3_dh": 1310000
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 7,
+              "q1_dh": 200000,
+              "mediane_dh": 233000,
+              "q3_dh": 270000
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 3,
+              "q1_dh": 2225000,
+              "mediane_dh": 2641000,
+              "q3_dh": 3044500
+            }
+          ]
+        },
+        {
+          "quartier": "Route d Imouzzer",
+          "echantillon": 25,
+          "q1_dh": 498000,
+          "mediane_dh": 741000,
+          "q3_dh": 1726000,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 11,
+              "q1_dh": 439500,
+              "mediane_dh": 500000,
+              "q3_dh": 662000
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 6,
+              "q1_dh": 689750,
+              "mediane_dh": 850000,
+              "q3_dh": 1056750
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 6,
+              "q1_dh": 2406750,
+              "mediane_dh": 3682000,
+              "q3_dh": 4337000
+            }
+          ]
+        },
+        {
+          "quartier": "Saiss",
+          "echantillon": 15,
+          "q1_dh": 521500,
+          "mediane_dh": 711000,
+          "q3_dh": 1074000,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 8,
+              "q1_dh": 553750,
+              "mediane_dh": 646000,
+              "q3_dh": 722500
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 3,
+              "q1_dh": 1951000,
+              "mediane_dh": 2113000,
+              "q3_dh": 3556000
+            }
+          ]
+        },
+        {
+          "quartier": "Ville Nouvelle",
+          "echantillon": 38,
+          "q1_dh": 492000,
+          "mediane_dh": 731500,
+          "q3_dh": 1061500,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 21,
+              "q1_dh": 513000,
+              "mediane_dh": 739000,
+              "q3_dh": 1027000
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 8,
+              "q1_dh": 687500,
+              "mediane_dh": 905500,
+              "q3_dh": 1084000
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 6,
+              "q1_dh": 242500,
+              "mediane_dh": 301000,
+              "q3_dh": 323500
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 3,
+              "q1_dh": 2159000,
+              "mediane_dh": 2392000,
+              "q3_dh": 3200000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ville": "Kenitra",
+      "echantillon": 101,
+      "q1_dh": 383000,
+      "mediane_dh": 608000,
+      "q3_dh": 852000,
+      "par_type": [
+        {
+          "type_bien": "appartement",
+          "echantillon": 46,
+          "q1_dh": 441500,
+          "mediane_dh": 567500,
+          "q3_dh": 694500
+        },
+        {
+          "type_bien": "maison",
+          "echantillon": 25,
+          "q1_dh": 617000,
+          "mediane_dh": 821000,
+          "q3_dh": 1225000
+        },
+        {
+          "type_bien": "studio",
+          "echantillon": 18,
+          "q1_dh": 181000,
+          "mediane_dh": 210000,
+          "q3_dh": 246750
+        },
+        {
+          "type_bien": "villa",
+          "echantillon": 12,
+          "q1_dh": 1870000,
+          "mediane_dh": 2569000,
+          "q3_dh": 3137000
+        }
+      ],
+      "quartiers": [
+        {
+          "quartier": "Bir Rami",
+          "echantillon": 18,
+          "q1_dh": 293250,
+          "mediane_dh": 585500,
+          "q3_dh": 804500,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 8,
+              "q1_dh": 412500,
+              "mediane_dh": 585500,
+              "q3_dh": 733250
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 4,
+              "q1_dh": 584000,
+              "mediane_dh": 715500,
+              "q3_dh": 947750
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 4,
+              "q1_dh": 168000,
+              "mediane_dh": 202000,
+              "q3_dh": 221500
+            }
+          ]
+        },
+        {
+          "quartier": "Centre-ville",
+          "echantillon": 24,
+          "q1_dh": 533500,
+          "mediane_dh": 794000,
+          "q3_dh": 1762000,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 8,
+              "q1_dh": 530000,
+              "mediane_dh": 645500,
+              "q3_dh": 789000
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 6,
+              "q1_dh": 622750,
+              "mediane_dh": 979000,
+              "q3_dh": 1351750
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 3,
+              "q1_dh": 172500,
+              "mediane_dh": 181000,
+              "q3_dh": 221000
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 7,
+              "q1_dh": 2153500,
+              "mediane_dh": 2519000,
+              "q3_dh": 2912500
+            }
+          ]
+        },
+        {
+          "quartier": "Mimosas",
+          "echantillon": 26,
+          "q1_dh": 293500,
+          "mediane_dh": 567000,
+          "q3_dh": 818750,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 13,
+              "q1_dh": 422000,
+              "mediane_dh": 608000,
+              "q3_dh": 676000
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 5,
+              "q1_dh": 859000,
+              "mediane_dh": 1130000,
+              "q3_dh": 1163000
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 7,
+              "q1_dh": 217000,
+              "mediane_dh": 243000,
+              "q3_dh": 282500
+            }
+          ]
+        },
+        {
+          "quartier": "Ouled Oujih",
+          "echantillon": 11,
+          "q1_dh": 304500,
+          "mediane_dh": 617000,
+          "q3_dh": 693500,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 6,
+              "q1_dh": 405250,
+              "mediane_dh": 592500,
+              "q3_dh": 671750
+            }
+          ]
+        },
+        {
+          "quartier": "Saknia",
+          "echantillon": 22,
+          "q1_dh": 481750,
+          "mediane_dh": 524500,
+          "q3_dh": 721500,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 11,
+              "q1_dh": 466000,
+              "mediane_dh": 512000,
+              "q3_dh": 572000
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 8,
+              "q1_dh": 628500,
+              "mediane_dh": 707000,
+              "q3_dh": 954750
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ville": "Marrakech",
+      "echantillon": 284,
+      "q1_dh": 752250,
+      "mediane_dh": 1253000,
+      "q3_dh": 2011750,
+      "par_type": [
+        {
+          "type_bien": "appartement",
+          "echantillon": 129,
+          "q1_dh": 718000,
+          "mediane_dh": 962000,
+          "q3_dh": 1298000
+        },
+        {
+          "type_bien": "maison",
+          "echantillon": 59,
+          "q1_dh": 1293500,
+          "mediane_dh": 1582000,
+          "q3_dh": 1996000
+        },
+        {
+          "type_bien": "riad",
+          "echantillon": 26,
+          "q1_dh": 1536500,
+          "mediane_dh": 2161000,
+          "q3_dh": 2888250
+        },
+        {
+          "type_bien": "studio",
+          "echantillon": 33,
+          "q1_dh": 300000,
+          "mediane_dh": 341000,
+          "q3_dh": 391000
+        },
+        {
+          "type_bien": "villa",
+          "echantillon": 37,
+          "q1_dh": 3699000,
+          "mediane_dh": 5232000,
+          "q3_dh": 6737000
+        }
+      ],
+      "quartiers": [
+        {
+          "quartier": "Gueliz",
+          "echantillon": 56,
+          "q1_dh": 705500,
+          "mediane_dh": 1402500,
+          "q3_dh": 1731250,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 27,
+              "q1_dh": 736500,
+              "mediane_dh": 1083000,
+              "q3_dh": 1572000
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 13,
+              "q1_dh": 1433000,
+              "mediane_dh": 1595000,
+              "q3_dh": 2305000
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 9,
+              "q1_dh": 341000,
+              "mediane_dh": 383000,
+              "q3_dh": 447000
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 7,
+              "q1_dh": 4432000,
+              "mediane_dh": 5836000,
+              "q3_dh": 6421000
+            }
+          ]
+        },
+        {
+          "quartier": "Hivernage",
+          "echantillon": 25,
+          "q1_dh": 1046000,
+          "mediane_dh": 1337000,
+          "q3_dh": 1817000,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 13,
+              "q1_dh": 1046000,
+              "mediane_dh": 1167000,
+              "q3_dh": 1431000
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 8,
+              "q1_dh": 1370750,
+              "mediane_dh": 1776500,
+              "q3_dh": 1987750
+            }
+          ]
+        },
+        {
+          "quartier": "Medina",
+          "echantillon": 26,
+          "q1_dh": 1536500,
+          "mediane_dh": 2161000,
+          "q3_dh": 2888250,
+          "par_type": [
+            {
+              "type_bien": "riad",
+              "echantillon": 26,
+              "q1_dh": 1536500,
+              "mediane_dh": 2161000,
+              "q3_dh": 2888250
+            }
+          ]
+        },
+        {
+          "quartier": "Mhamid",
+          "echantillon": 59,
+          "q1_dh": 620500,
+          "mediane_dh": 1007000,
+          "q3_dh": 1451000,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 32,
+              "q1_dh": 607750,
+              "mediane_dh": 818000,
+              "q3_dh": 1042000
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 16,
+              "q1_dh": 1173250,
+              "mediane_dh": 1407000,
+              "q3_dh": 1950250
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 5,
+              "q1_dh": 253000,
+              "mediane_dh": 322000,
+              "q3_dh": 348000
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 6,
+              "q1_dh": 4092750,
+              "mediane_dh": 4441500,
+              "q3_dh": 5568000
+            }
+          ]
+        },
+        {
+          "quartier": "Palmeraie",
+          "echantillon": 32,
+          "q1_dh": 920000,
+          "mediane_dh": 1264500,
+          "q3_dh": 1697500,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 18,
+              "q1_dh": 900000,
+              "mediane_dh": 1102000,
+              "q3_dh": 1303250
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 6,
+              "q1_dh": 1370000,
+              "mediane_dh": 1475000,
+              "q3_dh": 1759250
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 3,
+              "q1_dh": 387000,
+              "mediane_dh": 391000,
+              "q3_dh": 553500
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 5,
+              "q1_dh": 5476000,
+              "mediane_dh": 6505000,
+              "q3_dh": 8120000
+            }
+          ]
+        },
+        {
+          "quartier": "Sidi Youssef Ben Ali",
+          "echantillon": 36,
+          "q1_dh": 579500,
+          "mediane_dh": 893500,
+          "q3_dh": 1352500,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 18,
+              "q1_dh": 717750,
+              "mediane_dh": 853000,
+              "q3_dh": 1060250
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 4,
+              "q1_dh": 1105000,
+              "mediane_dh": 1289500,
+              "q3_dh": 1581000
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 7,
+              "q1_dh": 309500,
+              "mediane_dh": 337000,
+              "q3_dh": 349500
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 7,
+              "q1_dh": 2771000,
+              "mediane_dh": 3602000,
+              "q3_dh": 5088000
+            }
+          ]
+        },
+        {
+          "quartier": "Targa",
+          "echantillon": 50,
+          "q1_dh": 677500,
+          "mediane_dh": 1334500,
+          "q3_dh": 2196250,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 21,
+              "q1_dh": 677000,
+              "mediane_dh": 818000,
+              "q3_dh": 1392000
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 12,
+              "q1_dh": 1314500,
+              "mediane_dh": 1618000,
+              "q3_dh": 2247750
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 7,
+              "q1_dh": 305000,
+              "mediane_dh": 315000,
+              "q3_dh": 329000
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 10,
+              "q1_dh": 3546000,
+              "mediane_dh": 5126000,
+              "q3_dh": 6855500
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ville": "Meknes",
+      "echantillon": 99,
+      "q1_dh": 372000,
+      "mediane_dh": 704000,
+      "q3_dh": 1042500,
+      "par_type": [
+        {
+          "type_bien": "appartement",
+          "echantillon": 42,
+          "q1_dh": 380500,
+          "mediane_dh": 601500,
+          "q3_dh": 737750
+        },
+        {
+          "type_bien": "maison",
+          "echantillon": 22,
+          "q1_dh": 724000,
+          "mediane_dh": 873000,
+          "q3_dh": 1194250
+        },
+        {
+          "type_bien": "riad",
+          "echantillon": 9,
+          "q1_dh": 973000,
+          "mediane_dh": 1700000,
+          "q3_dh": 1850000
+        },
+        {
+          "type_bien": "studio",
+          "echantillon": 15,
+          "q1_dh": 161500,
+          "mediane_dh": 199000,
+          "q3_dh": 231500
+        },
+        {
+          "type_bien": "villa",
+          "echantillon": 11,
+          "q1_dh": 2450000,
+          "mediane_dh": 3522000,
+          "q3_dh": 3900500
+        }
+      ],
+      "quartiers": [
+        {
+          "quartier": "Bassatine",
+          "echantillon": 13,
+          "q1_dh": 556000,
+          "mediane_dh": 713000,
+          "q3_dh": 836000,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 8,
+              "q1_dh": 582500,
+              "mediane_dh": 708500,
+              "q3_dh": 770750
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 4,
+              "q1_dh": 901750,
+              "mediane_dh": 1103000,
+              "q3_dh": 1242750
+            }
+          ]
+        },
+        {
+          "quartier": "Hamria",
+          "echantillon": 19,
+          "q1_dh": 270000,
+          "mediane_dh": 681000,
+          "q3_dh": 850000,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 7,
+              "q1_dh": 349500,
+              "mediane_dh": 678000,
+              "q3_dh": 728500
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 6,
+              "q1_dh": 790500,
+              "mediane_dh": 930000,
+              "q3_dh": 1164000
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 5,
+              "q1_dh": 154000,
+              "mediane_dh": 179000,
+              "q3_dh": 217000
+            }
+          ]
+        },
+        {
+          "quartier": "Marjane",
+          "echantillon": 32,
+          "q1_dh": 251500,
+          "mediane_dh": 525500,
+          "q3_dh": 879750,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 14,
+              "q1_dh": 381750,
+              "mediane_dh": 511500,
+              "q3_dh": 751250
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 8,
+              "q1_dh": 735000,
+              "mediane_dh": 870500,
+              "q3_dh": 1418000
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 8,
+              "q1_dh": 161750,
+              "mediane_dh": 188000,
+              "q3_dh": 209000
+            }
+          ]
+        },
+        {
+          "quartier": "Medina",
+          "echantillon": 9,
+          "q1_dh": 973000,
+          "mediane_dh": 1700000,
+          "q3_dh": 1850000,
+          "par_type": [
+            {
+              "type_bien": "riad",
+              "echantillon": 9,
+              "q1_dh": 973000,
+              "mediane_dh": 1700000,
+              "q3_dh": 1850000
+            }
+          ]
+        },
+        {
+          "quartier": "Ville Nouvelle",
+          "echantillon": 26,
+          "q1_dh": 571750,
+          "mediane_dh": 707000,
+          "q3_dh": 1729250,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 13,
+              "q1_dh": 400000,
+              "mediane_dh": 576000,
+              "q3_dh": 658000
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 4,
+              "q1_dh": 644500,
+              "mediane_dh": 757000,
+              "q3_dh": 838750
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 8,
+              "q1_dh": 2328500,
+              "mediane_dh": 3435000,
+              "q3_dh": 3753500
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ville": "Oujda",
+      "echantillon": 102,
+      "q1_dh": 347250,
+      "mediane_dh": 525000,
+      "q3_dh": 786000,
+      "par_type": [
+        {
+          "type_bien": "appartement",
+          "echantillon": 48,
+          "q1_dh": 401500,
+          "mediane_dh": 519500,
+          "q3_dh": 619000
+        },
+        {
+          "type_bien": "maison",
+          "echantillon": 25,
+          "q1_dh": 472000,
+          "mediane_dh": 720000,
+          "q3_dh": 820000
+        },
+        {
+          "type_bien": "studio",
+          "echantillon": 15,
+          "q1_dh": 132500,
+          "mediane_dh": 144000,
+          "q3_dh": 157000
+        },
+        {
+          "type_bien": "villa",
+          "echantillon": 14,
+          "q1_dh": 1837250,
+          "mediane_dh": 2281500,
+          "q3_dh": 2585750
+        }
+      ],
+      "quartiers": [
+        {
+          "quartier": "Al Massira",
+          "echantillon": 16,
+          "q1_dh": 286000,
+          "mediane_dh": 433500,
+          "q3_dh": 532750,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 7,
+              "q1_dh": 351000,
+              "mediane_dh": 435000,
+              "q3_dh": 541500
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 5,
+              "q1_dh": 432000,
+              "mediane_dh": 472000,
+              "q3_dh": 502000
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 3,
+              "q1_dh": 125000,
+              "mediane_dh": 143000,
+              "q3_dh": 143500
+            }
+          ]
+        },
+        {
+          "quartier": "Centre-ville",
+          "echantillon": 24,
+          "q1_dh": 337500,
+          "mediane_dh": 430500,
+          "q3_dh": 777000,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 14,
+              "q1_dh": 396250,
+              "mediane_dh": 439000,
+              "q3_dh": 771250
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 4,
+              "q1_dh": 351750,
+              "mediane_dh": 537000,
+              "q3_dh": 734250
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 4,
+              "q1_dh": 148250,
+              "mediane_dh": 201000,
+              "q3_dh": 253500
+            }
+          ]
+        },
+        {
+          "quartier": "Hay Al Qods",
+          "echantillon": 22,
+          "q1_dh": 362750,
+          "mediane_dh": 571000,
+          "q3_dh": 673250,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 13,
+              "q1_dh": 488000,
+              "mediane_dh": 564000,
+              "q3_dh": 625000
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 4,
+              "q1_dh": 502250,
+              "mediane_dh": 699000,
+              "q3_dh": 862500
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 3,
+              "q1_dh": 140500,
+              "mediane_dh": 141000,
+              "q3_dh": 158000
+            }
+          ]
+        },
+        {
+          "quartier": "Lazaret",
+          "echantillon": 22,
+          "q1_dh": 427750,
+          "mediane_dh": 558500,
+          "q3_dh": 1017250,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 11,
+              "q1_dh": 432500,
+              "mediane_dh": 518000,
+              "q3_dh": 599000
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 4,
+              "q1_dh": 676250,
+              "mediane_dh": 887500,
+              "q3_dh": 1084750
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 3,
+              "q1_dh": 133500,
+              "mediane_dh": 144000,
+              "q3_dh": 151000
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 4,
+              "q1_dh": 1740250,
+              "mediane_dh": 1784000,
+              "q3_dh": 1867250
+            }
+          ]
+        },
+        {
+          "quartier": "Sidi Yahya",
+          "echantillon": 18,
+          "q1_dh": 425250,
+          "mediane_dh": 754500,
+          "q3_dh": 1787500,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 3,
+              "q1_dh": 300500,
+              "mediane_dh": 313000,
+              "q3_dh": 527000
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 8,
+              "q1_dh": 553500,
+              "mediane_dh": 746000,
+              "q3_dh": 907250
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 5,
+              "q1_dh": 2242000,
+              "mediane_dh": 2345000,
+              "q3_dh": 2676000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ville": "Rabat",
+      "echantillon": 308,
+      "q1_dh": 839750,
+      "mediane_dh": 1398500,
+      "q3_dh": 2005500,
+      "par_type": [
+        {
+          "type_bien": "appartement",
+          "echantillon": 145,
+          "q1_dh": 1006000,
+          "mediane_dh": 1317000,
+          "q3_dh": 1631000
+        },
+        {
+          "type_bien": "maison",
+          "echantillon": 74,
+          "q1_dh": 1287500,
+          "mediane_dh": 1625500,
+          "q3_dh": 2415000
+        },
+        {
+          "type_bien": "studio",
+          "echantillon": 49,
+          "q1_dh": 325000,
+          "mediane_dh": 404000,
+          "q3_dh": 511000
+        },
+        {
+          "type_bien": "villa",
+          "echantillon": 40,
+          "q1_dh": 4983750,
+          "mediane_dh": 6900500,
+          "q3_dh": 8063500
+        }
+      ],
+      "quartiers": [
+        {
+          "quartier": "Agdal",
+          "echantillon": 61,
+          "q1_dh": 863000,
+          "mediane_dh": 1622000,
+          "q3_dh": 2535000,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 24,
+              "q1_dh": 1248750,
+              "mediane_dh": 1593500,
+              "q3_dh": 1750500
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 17,
+              "q1_dh": 1693000,
+              "mediane_dh": 2109000,
+              "q3_dh": 2584000
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 11,
+              "q1_dh": 376000,
+              "mediane_dh": 410000,
+              "q3_dh": 472500
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 9,
+              "q1_dh": 5771000,
+              "mediane_dh": 7912000,
+              "q3_dh": 8280000
+            }
+          ]
+        },
+        {
+          "quartier": "Akkari",
+          "echantillon": 30,
+          "q1_dh": 852500,
+          "mediane_dh": 1146000,
+          "q3_dh": 1548000,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 12,
+              "q1_dh": 875500,
+              "mediane_dh": 1057000,
+              "q3_dh": 1191500
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 11,
+              "q1_dh": 1204500,
+              "mediane_dh": 1503000,
+              "q3_dh": 1736500
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 5,
+              "q1_dh": 311000,
+              "mediane_dh": 319000,
+              "q3_dh": 325000
+            }
+          ]
+        },
+        {
+          "quartier": "Hassan",
+          "echantillon": 24,
+          "q1_dh": 1115000,
+          "mediane_dh": 1360000,
+          "q3_dh": 1764500,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 12,
+              "q1_dh": 1269000,
+              "mediane_dh": 1331500,
+              "q3_dh": 1617000
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 6,
+              "q1_dh": 1031750,
+              "mediane_dh": 1298500,
+              "q3_dh": 1564500
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 4,
+              "q1_dh": 6115000,
+              "mediane_dh": 7297000,
+              "q3_dh": 8338000
+            }
+          ]
+        },
+        {
+          "quartier": "Hay Riad",
+          "echantillon": 47,
+          "q1_dh": 952500,
+          "mediane_dh": 1355000,
+          "q3_dh": 2142500,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 22,
+              "q1_dh": 1196750,
+              "mediane_dh": 1392500,
+              "q3_dh": 1921250
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 8,
+              "q1_dh": 1318750,
+              "mediane_dh": 2220000,
+              "q3_dh": 2960750
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 11,
+              "q1_dh": 400500,
+              "mediane_dh": 492000,
+              "q3_dh": 573500
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 6,
+              "q1_dh": 5403000,
+              "mediane_dh": 7316500,
+              "q3_dh": 8588750
+            }
+          ]
+        },
+        {
+          "quartier": "Ocean",
+          "echantillon": 42,
+          "q1_dh": 1084500,
+          "mediane_dh": 1571500,
+          "q3_dh": 1870000,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 20,
+              "q1_dh": 1263250,
+              "mediane_dh": 1619000,
+              "q3_dh": 1821250
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 14,
+              "q1_dh": 1302000,
+              "mediane_dh": 1554500,
+              "q3_dh": 1890750
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 5,
+              "q1_dh": 296000,
+              "mediane_dh": 401000,
+              "q3_dh": 540000
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 3,
+              "q1_dh": 5175000,
+              "mediane_dh": 5280000,
+              "q3_dh": 6079500
+            }
+          ]
+        },
+        {
+          "quartier": "Souissi",
+          "echantillon": 30,
+          "q1_dh": 1054250,
+          "mediane_dh": 1749000,
+          "q3_dh": 2656500,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 15,
+              "q1_dh": 1059500,
+              "mediane_dh": 1490000,
+              "q3_dh": 1969000
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 5,
+              "q1_dh": 1943000,
+              "mediane_dh": 2562000,
+              "q3_dh": 2688000
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 4,
+              "q1_dh": 437250,
+              "mediane_dh": 472500,
+              "q3_dh": 509000
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 6,
+              "q1_dh": 7403500,
+              "mediane_dh": 8425500,
+              "q3_dh": 10481000
+            }
+          ]
+        },
+        {
+          "quartier": "Takaddoum",
+          "echantillon": 27,
+          "q1_dh": 608500,
+          "mediane_dh": 999000,
+          "q3_dh": 1236000,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 17,
+              "q1_dh": 579000,
+              "mediane_dh": 825000,
+              "q3_dh": 1057000
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 4,
+              "q1_dh": 974500,
+              "mediane_dh": 1021500,
+              "q3_dh": 1163000
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 4,
+              "q1_dh": 3616000,
+              "mediane_dh": 4338000,
+              "q3_dh": 5371250
+            }
+          ]
+        },
+        {
+          "quartier": "Yacoub El Mansour",
+          "echantillon": 47,
+          "q1_dh": 743500,
+          "mediane_dh": 1393000,
+          "q3_dh": 1898500,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 23,
+              "q1_dh": 891000,
+              "mediane_dh": 1218000,
+              "q3_dh": 1515500
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 9,
+              "q1_dh": 1479000,
+              "mediane_dh": 1901000,
+              "q3_dh": 2025000
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 9,
+              "q1_dh": 307000,
+              "mediane_dh": 503000,
+              "q3_dh": 579000
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 6,
+              "q1_dh": 4901750,
+              "mediane_dh": 5911000,
+              "q3_dh": 6722250
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ville": "Tanger",
+      "echantillon": 202,
+      "q1_dh": 578500,
+      "mediane_dh": 971500,
+      "q3_dh": 1656000,
+      "par_type": [
+        {
+          "type_bien": "appartement",
+          "echantillon": 87,
+          "q1_dh": 593000,
+          "mediane_dh": 766000,
+          "q3_dh": 1042500
+        },
+        {
+          "type_bien": "maison",
+          "echantillon": 47,
+          "q1_dh": 1032500,
+          "mediane_dh": 1362000,
+          "q3_dh": 1782500
+        },
+        {
+          "type_bien": "riad",
+          "echantillon": 17,
+          "q1_dh": 1882000,
+          "mediane_dh": 2394000,
+          "q3_dh": 2642000
+        },
+        {
+          "type_bien": "studio",
+          "echantillon": 31,
+          "q1_dh": 247000,
+          "mediane_dh": 303000,
+          "q3_dh": 392500
+        },
+        {
+          "type_bien": "villa",
+          "echantillon": 20,
+          "q1_dh": 3236250,
+          "mediane_dh": 4141500,
+          "q3_dh": 4672500
+        }
+      ],
+      "quartiers": [
+        {
+          "quartier": "Boukhalef",
+          "echantillon": 36,
+          "q1_dh": 409750,
+          "mediane_dh": 571000,
+          "q3_dh": 727250,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 15,
+              "q1_dh": 489500,
+              "mediane_dh": 589000,
+              "q3_dh": 632500
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 9,
+              "q1_dh": 674000,
+              "mediane_dh": 715000,
+              "q3_dh": 1764000
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 9,
+              "q1_dh": 175000,
+              "mediane_dh": 219000,
+              "q3_dh": 264000
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 3,
+              "q1_dh": 3957500,
+              "mediane_dh": 4134000,
+              "q3_dh": 4380500
+            }
+          ]
+        },
+        {
+          "quartier": "Branes",
+          "echantillon": 39,
+          "q1_dh": 602000,
+          "mediane_dh": 788000,
+          "q3_dh": 1159500,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 21,
+              "q1_dh": 610000,
+              "mediane_dh": 709000,
+              "q3_dh": 901000
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 10,
+              "q1_dh": 991000,
+              "mediane_dh": 1341000,
+              "q3_dh": 1738250
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 5,
+              "q1_dh": 222000,
+              "mediane_dh": 288000,
+              "q3_dh": 355000
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 3,
+              "q1_dh": 4407500,
+              "mediane_dh": 4666000,
+              "q3_dh": 5353000
+            }
+          ]
+        },
+        {
+          "quartier": "Iberia",
+          "echantillon": 30,
+          "q1_dh": 556000,
+          "mediane_dh": 1136500,
+          "q3_dh": 1614250,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 12,
+              "q1_dh": 574000,
+              "mediane_dh": 736500,
+              "q3_dh": 1276250
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 10,
+              "q1_dh": 1258500,
+              "mediane_dh": 1613500,
+              "q3_dh": 1654000
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 5,
+              "q1_dh": 378000,
+              "mediane_dh": 383000,
+              "q3_dh": 402000
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 3,
+              "q1_dh": 3540000,
+              "mediane_dh": 4313000,
+              "q3_dh": 6247000
+            }
+          ]
+        },
+        {
+          "quartier": "Malabata",
+          "echantillon": 40,
+          "q1_dh": 749000,
+          "mediane_dh": 1041500,
+          "q3_dh": 1337500,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 20,
+              "q1_dh": 824000,
+              "mediane_dh": 1008000,
+              "q3_dh": 1249750
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 8,
+              "q1_dh": 1068250,
+              "mediane_dh": 1138500,
+              "q3_dh": 1465000
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 7,
+              "q1_dh": 284000,
+              "mediane_dh": 303000,
+              "q3_dh": 306000
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 5,
+              "q1_dh": 4318000,
+              "mediane_dh": 4692000,
+              "q3_dh": 4974000
+            }
+          ]
+        },
+        {
+          "quartier": "Marshan",
+          "echantillon": 40,
+          "q1_dh": 756500,
+          "mediane_dh": 1139500,
+          "q3_dh": 1730000,
+          "par_type": [
+            {
+              "type_bien": "appartement",
+              "echantillon": 19,
+              "q1_dh": 753000,
+              "mediane_dh": 916000,
+              "q3_dh": 1175500
+            },
+            {
+              "type_bien": "maison",
+              "echantillon": 10,
+              "q1_dh": 1312250,
+              "mediane_dh": 1628000,
+              "q3_dh": 2131250
+            },
+            {
+              "type_bien": "studio",
+              "echantillon": 5,
+              "q1_dh": 325000,
+              "mediane_dh": 446000,
+              "q3_dh": 448000
+            },
+            {
+              "type_bien": "villa",
+              "echantillon": 6,
+              "q1_dh": 2491000,
+              "mediane_dh": 2925500,
+              "q3_dh": 3236250
+            }
+          ]
+        },
+        {
+          "quartier": "Medina",
+          "echantillon": 17,
+          "q1_dh": 1882000,
+          "mediane_dh": 2394000,
+          "q3_dh": 2642000,
+          "par_type": [
+            {
+              "type_bien": "riad",
+              "echantillon": 17,
+              "q1_dh": 1882000,
+              "mediane_dh": 2394000,
+              "q3_dh": 2642000
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "avertissement": "Ces statistiques décrivent uniquement le jeu généré; elles ne représentent ni des annonces ni des transactions observées."
+}

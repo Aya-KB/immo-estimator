@@ -1,0 +1,15 @@
+{
+  "spec": {
+    "template": {
+      "spec": {
+        "containers": [
+          {
+            "name": "frontend",
+            "image": "immo-front:tp09-image-introuvable",
+            "imagePullPolicy": "Never"
+          }
+        ]
+      }
+    }
+  }
+}

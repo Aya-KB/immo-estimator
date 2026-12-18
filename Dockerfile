@@ -9,6 +9,9 @@ RUN useradd --create-home app && mkdir /data && chown app /data
 # puis le code et le modele de production
 COPY api/ ./api/
 COPY src/commun.py ./src/commun.py
+COPY docs/assistant/ ./docs/assistant/
+COPY api/shap_background.csv ./api/shap_background.csv
+COPY reports/prefect/metrics.json ./reports/prefect/metrics.json
 COPY models/prod/ ./models/prod/
 USER app
 ENV DB_PATH=/data/app.db

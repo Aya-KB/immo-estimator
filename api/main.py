@@ -7,21 +7,43 @@ import secrets
 import socket
 import sqlite3
 import time
+import urllib.error
+import urllib.request
+import uuid
 from collections import defaultdict, deque
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from typing import Literal, Optional
+from pathlib import Path
 
 import joblib
 import jwt
 import numpy as np
 import pandas as pd
-from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.commun import TYPES, VILLES, construire
+
+
+def charger_env_local():
+    """Charge .env local sans écraser les variables injectées par Docker/Kubernetes."""
+    chemin = Path(__file__).resolve().parent.parent / ".env"
+    if not chemin.is_file():
+        return
+    for ligne in chemin.read_text(encoding="utf-8").splitlines():
+        ligne = ligne.strip()
+        if not ligne or ligne.startswith("#") or "=" not in ligne:
+            continue
+        nom, valeur = ligne.split("=", 1)
+        nom, valeur = nom.strip(), valeur.strip().strip("\"'")
+        if nom and nom.replace("_", "").isalnum():
+            os.environ.setdefault(nom, valeur)
+
+
+charger_env_local()
 
 # ---------- configuration : tout vient de l'environnement (jamais en dur) ----------
 JWT_SECRET = os.environ["JWT_SECRET"]
@@ -32,16 +54,20 @@ DUREE_JETON_MIN = int(os.getenv("DUREE_JETON_MIN", "60"))
 LIMITE_ESTIMATIONS = int(os.getenv("LIMITE_PAR_MINUTE", "30"))
 LIMITE_LOGIN = int(os.getenv("LIMITE_LOGIN_PAR_MINUTE", "10"))
 ORIGINES = os.getenv("ORIGINES_AUTORISEES", "http://localhost:5173").split(",")
+GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+BASE_DOCS = Path(__file__).resolve().parent.parent / "docs" / "assistant"
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 journal = logging.getLogger("immo-api")   # jamais d'e-mail, de mot de passe ni de jeton
 
-VERSION_API = "1.2"
+VERSION_API = "1.6"
 HOTE = socket.gethostname()
 app = FastAPI(title="ImmoEstimator API", version=VERSION_API)
 app.add_middleware(CORSMiddleware, allow_origins=ORIGINES, allow_credentials=False,
                    allow_methods=["GET", "POST", "PATCH", "DELETE"],
-                   allow_headers=["Authorization", "Content-Type"])
+                   allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
+                   expose_headers=["X-Request-ID"])
 
 
 # ---------- base de donnees (sqlite3 de la bibliotheque standard) ----------
@@ -96,6 +122,27 @@ def init_db():
                 prix INTEGER NOT NULL, bas INTEGER NOT NULL, haut INTEGER NOT NULL,
                 version_modele TEXT NOT NULL, cree_le TEXT NOT NULL);
             CREATE INDEX IF NOT EXISTS idx_est_user ON estimations(user_id);
+            CREATE TABLE IF NOT EXISTS assistant_conversations(
+                id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL,
+                titre TEXT NOT NULL, cree_le TEXT NOT NULL, modifie_le TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS assistant_messages(
+                id INTEGER PRIMARY KEY AUTOINCREMENT, conversation_id INTEGER NOT NULL,
+                user_id INTEGER NOT NULL, role TEXT NOT NULL, contenu TEXT NOT NULL,
+                sources TEXT NOT NULL DEFAULT '[]', cree_le TEXT NOT NULL,
+                FOREIGN KEY(conversation_id) REFERENCES assistant_conversations(id));
+            CREATE INDEX IF NOT EXISTS idx_assistant_user ON assistant_conversations(user_id);
+            CREATE TABLE IF NOT EXISTS dossiers(
+                id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL,
+                nom TEXT NOT NULL, cree_le TEXT NOT NULL,
+                UNIQUE(user_id,nom));
+            CREATE TABLE IF NOT EXISTS favoris(
+                id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL,
+                estimation_id INTEGER NOT NULL, cree_le TEXT NOT NULL,
+                UNIQUE(user_id,estimation_id));
+            CREATE TABLE IF NOT EXISTS notes(
+                id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL,
+                estimation_id INTEGER, dossier_id INTEGER, contenu TEXT NOT NULL,
+                cree_le TEXT NOT NULL, modifie_le TEXT NOT NULL);
         """)
         email, mdp = os.getenv("ADMIN_EMAIL"), os.getenv("ADMIN_PASSWORD")
         if email and mdp and con.execute("SELECT 1 FROM users WHERE email=?",
@@ -119,10 +166,42 @@ def charger_modele():
 
 init_db()
 charger_modele()
+DEMARRAGE = time.time()
 
 
 # ---------- limite de debit (en memoire, par processus) ----------
 appels = defaultdict(deque)
+ERREURS_API = deque(maxlen=50)
+
+
+@app.middleware("http")
+async def suivre_erreurs(request: Request, call_next):
+    # N'accepte un identifiant fourni par le client que s'il a le format UUID;
+    # cela empêche les valeurs arbitraires/injectables dans les journaux.
+    try:
+        request_id = str(uuid.UUID(request.headers.get("X-Request-ID", "")))
+    except (ValueError, AttributeError):
+        request_id = str(uuid.uuid4())
+    request.state.request_id = request_id
+    debut = time.perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception:
+        ERREURS_API.append({"date": maintenant(), "methode": request.method,
+                            "chemin": request.url.path, "statut": 500,
+                            "request_id": request_id})
+        journal.exception("erreur serveur request_id=%s %s %s", request_id,
+                          request.method, request.url.path)
+        raise
+    response.headers["X-Request-ID"] = request_id
+    if response.status_code >= 500:
+        ERREURS_API.append({"date": maintenant(), "methode": request.method,
+                            "chemin": request.url.path, "statut": response.status_code,
+                            "request_id": request_id})
+    journal.info("request_id=%s %s %s status=%s duration_ms=%.1f", request_id,
+                 request.method, request.url.path, response.status_code,
+                 (time.perf_counter() - debut) * 1000)
+    return response
 
 
 def limiter(cle, limite):
@@ -181,6 +260,77 @@ class Modif(BaseModel):
     model_config = ConfigDict(extra="forbid")
     actif: Optional[bool] = None
     role: Optional[Literal["user", "admin"]] = None
+
+
+class ProfilModif(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    nom: Optional[str] = Field(default=None, min_length=2, max_length=60)
+    email: Optional[str] = Field(default=None, max_length=120,
+                                 pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    mot_de_passe_actuel: Optional[str] = Field(default=None, min_length=8, max_length=128)
+    mot_de_passe_nouveau: Optional[str] = Field(default=None, min_length=8, max_length=128)
+
+
+class QuestionAssistant(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    message: str = Field(min_length=2, max_length=2000)
+    conversation_id: Optional[int] = None
+
+
+class NomDossier(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    nom: str = Field(min_length=1, max_length=80)
+
+
+class NotePerso(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    contenu: str = Field(min_length=1, max_length=2000)
+    estimation_id: Optional[int] = None
+    dossier_id: Optional[int] = None
+
+
+def rechercher_documents(question, limite=4):
+    """Recherche lexicale locale : le contexte est borné aux guides versionnés."""
+    re = __import__("re")
+    mots = {w.lower() for w in re.findall(r"[\wÀ-ÿ]{3,}", question)}
+    domaine = {"immobilier", "immobiliere", "immobilières", "immobiliers", "logement",
+               "bien", "appartement", "maison", "achat", "acheter", "vente", "vendre",
+               "location", "louer", "locatif", "loyer", "credit", "crédit", "emprunt",
+               "pret", "prêt", "hypotheque", "hypothèque", "titre", "foncier", "terrain",
+               "acquisition", "bail", "copropriete", "copropriété", "rendement", "agence",
+               "estimation", "surface", "quartier", "proprietaire", "propriétaire"}
+    if not mots.intersection(domaine):
+        return []
+    extraits = []
+    for chemin in sorted(BASE_DOCS.glob("*.md")):
+        texte = chemin.read_text(encoding="utf-8")
+        paragraphes = [p.strip() for p in texte.split("\n\n") if len(p.strip()) > 40]
+        for p in paragraphes:
+            score = sum(1 for w in mots if w in p.lower())
+            if score:
+                extraits.append((score, chemin.name, p[:1800]))
+    extraits.sort(key=lambda x: x[0], reverse=True)
+    if not extraits or extraits[0][0] < 2:
+        return []
+    return [{"document": n, "extrait": p} for _, n, p in extraits[:limite]]
+
+
+def appeler_groq(messages):
+    cle = os.getenv("GROQ_API_KEY")
+    if not cle:
+        raise HTTPException(503, "Assistant non configuré sur le serveur.")
+    payload = json.dumps({"model": GROQ_MODEL, "temperature": 0.2,
+                          "max_completion_tokens": 700, "messages": messages}).encode()
+    req = urllib.request.Request(GROQ_URL, payload,
+        {"Authorization": "Bearer " + cle, "Content-Type": "application/json",
+         "User-Agent": "ImmoAI-Maroc/1.0"}, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            data = json.loads(resp.read())
+        return data["choices"][0]["message"]["content"]
+    except (urllib.error.URLError, TimeoutError, KeyError, ValueError):
+        journal.exception("appel assistant Groq echoue")
+        raise HTTPException(502, "L’assistant est temporairement indisponible.")
 
 
 # ---------- authentification ----------
@@ -243,6 +393,43 @@ def model_info():
             "donnees": "simulees (voir rapport)"}
 
 
+EXPLICATEUR_SHAP = None
+def expliquer_bien(b: Bien):
+    """Contributions SHAP en log-prix, regroupées en facteurs lisibles."""
+    global EXPLICATEUR_SHAP
+    try:
+        import shap
+        colonnes=pd.read_csv(BASE_DOCS.parent / ".." / "api" / "shap_background.csv").columns.tolist()
+        fond=pd.read_csv(BASE_DOCS.parent / ".." / "api" / "shap_background.csv")
+        if EXPLICATEUR_SHAP is None:
+            EXPLICATEUR_SHAP=shap.Explainer(MODELE["m"].predict,fond)
+        X,_=construire(pd.DataFrame([b.model_dump()]))
+        valeurs=EXPLICATEUR_SHAP(X[colonnes])
+        contributions=valeurs.values[0]
+        groupes={"Surface": ["surface","surface_par_chambre"], "Nombre de chambres":["chambres"],
+            "Indice de quartier saisi":["score_quartier"],"Ancienneté du bien":["age"],
+            "Étage":["etage"],"Équipements":["jardin","parking","piscine","equipements"],
+            "Ville renseignée":[x for x in colonnes if x.startswith("ville_")],
+            "Type de bien renseigné":[x for x in colonnes if x.startswith("type_")]}
+        detail=[]
+        for lib,noms in groupes.items():
+            effet=float(sum(contributions[colonnes.index(n)] for n in noms if n in colonnes))
+            detail.append({"facteur":lib,"impact_pct_approx":round((np.exp(effet)-1)*100,1),"sens":"augmente" if effet>0 else "diminue" if effet<0 else "neutre"})
+        detail.sort(key=lambda x:abs(x["impact_pct_approx"]),reverse=True)
+        return {"prix_estime_dh":int(round(np.exp(float(MODELE["m"].predict(X)[0])))),
+                "facteurs":detail,"methode":"SHAP sur log-prix, effets regroupés et convertis en variation relative approximative",
+                "limite":"Explication du modèle entraîné sur données simulées; ne prouve pas les causes d'un prix réel."}
+    except Exception:
+        journal.exception("explication SHAP indisponible")
+        raise HTTPException(503,"Explication indisponible pour le moment.")
+
+
+@app.post("/v1/estimate/explanation")
+def explication_estimation(b:Bien,u=Depends(utilisateur)):
+    limiter("shap:%s"%u["id"],10)
+    return expliquer_bien(b)
+
+
 @app.post("/auth/register", status_code=201)
 def inscription(i: Inscription, req: Request):
     limiter(ip(req), LIMITE_LOGIN)
@@ -277,6 +464,112 @@ def moi(u=Depends(utilisateur)):
     return public(u)
 
 
+@app.patch("/auth/me")
+def modifier_profil(m: ProfilModif, u=Depends(utilisateur)):
+    changements = m.model_dump(exclude_none=True)
+    if not changements:
+        raise HTTPException(422, "aucune modification fournie")
+    email = changements.pop("email", None)
+    mot_de_passe = changements.pop("mot_de_passe_actuel", None)
+    nouveau_mot_de_passe = changements.pop("mot_de_passe_nouveau", None)
+    if email is not None or nouveau_mot_de_passe is not None:
+        if not mot_de_passe or not verifier(mot_de_passe, u["mdp_hash"]):
+            raise HTTPException(401, "mot de passe actuel invalide")
+    if email is not None:
+        changements["email"] = email.lower()
+    if nouveau_mot_de_passe is not None:
+        changements["mdp_hash"] = hacher(nouveau_mot_de_passe)
+    if not changements:
+        raise HTTPException(422, "aucune modification fournie")
+    colonnes = ", ".join(f"{nom}=?" for nom in changements)
+    try:
+        with db() as con:
+            con.execute(f"UPDATE users SET {colonnes} WHERE id=?",
+                        (*changements.values(), u["id"]))
+            maj = con.execute("SELECT * FROM users WHERE id=?", (u["id"],)).fetchone()
+    except sqlite3.IntegrityError:
+        raise HTTPException(409, "un compte utilise deja cet e-mail")
+    journal.info("profil modifie user_id=%s", u["id"])
+    return public(maj)
+
+
+@app.get("/v1/assistant/status")
+def statut_assistant(u=Depends(utilisateur)):
+    externe = bool(os.getenv("GROQ_API_KEY"))
+    return {"configure": externe, "mode": "groq" if externe else "guides_locaux",
+            "modele": GROQ_MODEL if externe else "Réponses extraites des guides locaux",
+            "domaine": "immobilier", "documents": len(list(BASE_DOCS.glob("*.md")))}
+
+
+def reponse_documentaire_locale(sources):
+    extraits = "\n\n".join("• %s : %s" % (s["document"], s["extrait"]) for s in sources)
+    return ("Voici les passages trouvés dans les guides disponibles. Cette réponse reprend "
+            "leurs contenus sans extrapoler :\n\n" + extraits)
+
+
+@app.post("/v1/assistant/chat")
+def discuter_assistant(q: QuestionAssistant, req: Request, u=Depends(utilisateur)):
+    limiter("assistant:%s" % u["id"], 12)
+    sources = rechercher_documents(q.message)
+    if q.conversation_id is not None:
+        with db() as con:
+            conv = con.execute("SELECT id FROM assistant_conversations WHERE id=? AND user_id=?",
+                               (q.conversation_id, u["id"])).fetchone()
+        if conv is None:
+            raise HTTPException(404, "conversation introuvable")
+        conv_id = q.conversation_id
+    else:
+        with db() as con:
+            cur = con.execute("INSERT INTO assistant_conversations(user_id,titre,cree_le,modifie_le) VALUES(?,?,?,?)",
+                (u["id"], q.message[:80], maintenant(), maintenant()))
+            conv_id = cur.lastrowid
+    system = ("Tu es ImmoAI, assistant spécialisé exclusivement dans l'immobilier au Maroc. "
+        "Réponds en français, simplement. Utilise uniquement les extraits documentaires fournis. "
+        "Si les extraits ne contiennent pas l'information demandée, dis exactement que tu n'as pas cette information dans tes documents et ne l'invente pas. "
+        "Refuse poliment les questions sans lien immobilier. Ne fabrique aucun comparable, prix de marché, règle juridique ou conseil financier. "
+        "Signale les données simulées et renvoie vers un professionnel pour les décisions juridiques/financières.")
+    mode = "guides_locaux"
+    if not sources:
+        answer = "Je n’ai pas cette information dans les documents immobiliers dont je dispose. Je préfère ne pas l’inventer."
+        mode = "aucun_document"
+    elif os.getenv("GROQ_API_KEY"):
+        ctx = "\n\n".join("["+s["document"]+"] "+s["extrait"] for s in sources)
+        try:
+            answer = appeler_groq([{"role":"system","content":system+"\n\nDocuments:\n"+ctx},
+                                   {"role":"user","content":q.message}])
+            mode = "groq"
+        except HTTPException:
+            journal.warning("assistant distant indisponible; repli sur les guides locaux")
+            answer = reponse_documentaire_locale(sources)
+    else:
+        answer = reponse_documentaire_locale(sources)
+    with db() as con:
+        con.execute("INSERT INTO assistant_messages(conversation_id,user_id,role,contenu,sources,cree_le) VALUES(?,?,?,?,?,?)",
+                    (conv_id,u["id"],"user",q.message,"[]",maintenant()))
+        con.execute("INSERT INTO assistant_messages(conversation_id,user_id,role,contenu,sources,cree_le) VALUES(?,?,?,?,?,?)",
+                    (conv_id,u["id"],"assistant",answer,json.dumps(sources,ensure_ascii=False),maintenant()))
+        con.execute("UPDATE assistant_conversations SET modifie_le=? WHERE id=? AND user_id=?",
+                    (maintenant(),conv_id,u["id"]))
+    return {"conversation_id":conv_id,"reponse":answer,
+            "sources":[s["document"] for s in sources],"mode":mode}
+
+
+@app.get("/v1/assistant/conversations")
+def historique_assistant(u=Depends(utilisateur)):
+    with db() as con:
+        rows=con.execute("SELECT id,titre,cree_le,modifie_le FROM assistant_conversations WHERE user_id=? ORDER BY modifie_le DESC LIMIT 50",(u["id"],)).fetchall()
+    return [dict(r) for r in rows]
+
+
+@app.get("/v1/assistant/conversations/{conversation_id}")
+def lire_conversation_assistant(conversation_id:int,u=Depends(utilisateur)):
+    with db() as con:
+        conv=con.execute("SELECT id FROM assistant_conversations WHERE id=? AND user_id=?",(conversation_id,u["id"])).fetchone()
+        if not conv: raise HTTPException(404,"conversation introuvable")
+        rows=con.execute("SELECT role,contenu,sources,cree_le FROM assistant_messages WHERE conversation_id=? AND user_id=? ORDER BY id",(conversation_id,u["id"])).fetchall()
+    return [{"role":r["role"],"contenu":r["contenu"],"sources":json.loads(r["sources"]),"cree_le":r["cree_le"]} for r in rows]
+
+
 # ---------- estimation et historique (utilisateur connecte) ----------
 @app.post("/v1/estimate", response_model=Estimation)
 def estimer(b: Bien, u=Depends(utilisateur)):
@@ -297,6 +590,126 @@ def estimer(b: Bien, u=Depends(utilisateur)):
     journal.info("estimation id=%s user_id=%s modele=%s", eid, u["id"], MODELE["version"])
     return Estimation(id=eid, prix=p, bas=bas, haut=haut, marge=round(marge, 4),
                       version_modele=MODELE["version"])
+
+
+def construire_pdf(lignes):
+    """Génère des pages A4 en Helvetica/WinAnsi sans bibliothèque externe."""
+    pages = [lignes[i:i + 44] for i in range(0, len(lignes), 44)] or [[]]
+    objets = [b"", b"", b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"]
+    pages_refs = []
+    for lignes_page in pages:
+        page_id = len(objets) + 1
+        contenu_id = page_id + 1
+        pages_refs.append(page_id)
+        commandes = ["BT", "/F1 10 Tf", "50 790 Td"]
+        for index, texte in enumerate(lignes_page):
+            brut = texte.encode("cp1252", errors="replace")
+            commandes.append("<%s> Tj" % brut.hex().upper())
+            if index != len(lignes_page) - 1:
+                commandes.append("0 -16 Td")
+        commandes.append("ET")
+        contenu = "\n".join(commandes).encode("ascii")
+        objets.append(("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] "
+                       "/Resources << /Font << /F1 3 0 R >> >> /Contents %d 0 R >>" % contenu_id).encode())
+        objets.append(b"<< /Length %d >>\nstream\n%s\nendstream" % (len(contenu), contenu))
+    objets[0] = b"<< /Type /Catalog /Pages 2 0 R >>"
+    objets[1] = ("<< /Type /Pages /Kids [%s] /Count %d >>" %
+                 (" ".join(f"{ref} 0 R" for ref in pages_refs), len(pages_refs))).encode()
+    pdf = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
+    offsets = [0]
+    for numero, objet in enumerate(objets, start=1):
+        offsets.append(len(pdf))
+        pdf.extend(f"{numero} 0 obj\n".encode())
+        pdf.extend(objet)
+        pdf.extend(b"\nendobj\n")
+    xref = len(pdf)
+    pdf.extend(f"xref\n0 {len(objets) + 1}\n0000000000 65535 f \n".encode())
+    for offset in offsets[1:]:
+        pdf.extend(f"{offset:010d} 00000 n \n".encode())
+    pdf.extend(f"trailer\n<< /Size {len(objets) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode())
+    return bytes(pdf)
+
+
+def construire_pdf_rapport(estimation, entrees):
+    """Construit une fiche A4 hiérarchisée sans dépendance PDF externe."""
+    commandes = []
+
+    def rectangle(x, y, largeur, hauteur, couleur):
+        commandes.append("q %.3f %.3f %.3f rg %s %s %s %s re f Q" %
+                         (*couleur, x, y, largeur, hauteur))
+
+    def texte(x, y, taille, valeur, couleur=(0.12, 0.16, 0.25), gras=False):
+        brut = str(valeur).encode("cp1252", errors="replace").hex().upper()
+        police = "/F2" if gras else "/F1"
+        commandes.append("BT %s %s Tf %.3f %.3f %.3f rg %s %s Td <%s> Tj ET" %
+                         (police, taille, *couleur, x, y, brut))
+
+    navy, indigo, teal = (0.10, 0.13, 0.29), (0.31, 0.27, 0.81), (0.08, 0.62, 0.58)
+    pale, muted = (0.95, 0.96, 0.99), (0.38, 0.42, 0.50)
+    prix_m2 = round(estimation["prix"] / max(1, entrees["surface"]))
+    equipements = [nom for cle, nom in (("jardin", "Jardin"), ("parking", "Parking"),
+                                         ("piscine", "Piscine")) if entrees.get(cle)]
+
+    rectangle(0, 632, 595, 210, navy); rectangle(0, 624, 595, 8, teal)
+    texte(48, 795, 11, "IMMOAI MAROC  /  ESTIMATION IMMOBILIERE", (1, 1, 1), True)
+    texte(48, 751, 26, "Rapport d'estimation", (1, 1, 1), True)
+    texte(48, 718, 15, "%s  -  %s" % (entrees["type_bien"].capitalize(), entrees["ville"]), (0.88, 0.90, 1))
+    texte(48, 677, 10, "Emis le %s  |  Reference #%s" % (estimation["cree_le"][:10], estimation["id"]), (0.78, 0.81, 0.91))
+
+    rectangle(40, 405, 515, 190, pale)
+    texte(62, 561, 11, "PRIX ESTIMATIF INDICATIF", indigo, True)
+    texte(62, 516, 31, "%s DH" % f"{estimation['prix']:,}".replace(",", " "), navy, True)
+    rectangle(62, 480, 471, 1, (0.84, 0.86, 0.91))
+    texte(62, 453, 10, "FOURCHETTE INDICATIVE", muted, True)
+    texte(62, 430, 14, "%s  -  %s DH" % (f"{estimation['bas']:,}".replace(",", " "),
+                                           f"{estimation['haut']:,}".replace(",", " ")), navy, True)
+    texte(350, 453, 10, "PRIX ESTIME AU M2", muted, True)
+    texte(350, 430, 14, "%s DH/m2" % f"{prix_m2:,}".replace(",", " "), navy, True)
+
+    texte(48, 363, 15, "Caracteristiques declarees", navy, True)
+    rectangle(48, 350, 499, 1, (0.84, 0.86, 0.91))
+    texte(50, 323, 10, "Surface", muted); texte(50, 302, 12, "%s m2" % entrees["surface"], navy, True)
+    texte(225, 323, 10, "Chambres", muted); texte(225, 302, 12, str(entrees["chambres"]), navy, True)
+    texte(400, 323, 10, "Indice quartier saisi", muted); texte(400, 302, 12, "%s / 10" % entrees["score_quartier"], navy, True)
+    texte(50, 270, 10, "Age du bien", muted); texte(50, 249, 12, "%s ans" % entrees["age"], navy, True)
+    texte(225, 270, 10, "Etage", muted); texte(225, 249, 12, str(entrees["etage"]), navy, True)
+    texte(400, 270, 10, "Equipements", muted); texte(400, 249, 11, ", ".join(equipements) if equipements else "Aucun declare", navy, True)
+
+    rectangle(40, 89, 515, 116, (0.94, 0.97, 0.97))
+    texte(58, 180, 11, "A propos de ce resultat", teal, True)
+    texte(58, 157, 9, "Estimation pedagogique fondee sur des donnees simulees; elle ne decrit pas une transaction reelle.", muted)
+    texte(58, 140, 9, "La fourchette est un repere statistique du modele, pas une garantie ni une expertise immobiliere.", muted)
+    texte(58, 123, 9, "Les prix et rendements ne constituent pas un conseil financier. Verifiez les informations sur place.", muted)
+    texte(48, 62, 9, "Modele %s  |  Document prive destine au compte proprietaire" % estimation["version_modele"], muted)
+
+    contenu = "\n".join(commandes).encode("ascii")
+    objets = [b"<< /Type /Catalog /Pages 2 0 R >>", b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+              b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>",
+              b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+              b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
+              b"<< /Length %d >>\nstream\n%s\nendstream" % (len(contenu), contenu)]
+    pdf = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n"); offsets = [0]
+    for numero, objet in enumerate(objets, start=1):
+        offsets.append(len(pdf)); pdf.extend(f"{numero} 0 obj\n".encode()); pdf.extend(objet); pdf.extend(b"\nendobj\n")
+    xref = len(pdf); pdf.extend(f"xref\n0 {len(objets) + 1}\n0000000000 65535 f \n".encode())
+    for offset in offsets[1:]: pdf.extend(f"{offset:010d} 00000 n \n".encode())
+    pdf.extend(f"trailer\n<< /Size {len(objets) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode())
+    return bytes(pdf)
+
+
+@app.get("/v1/reports/estimations/{eid}.pdf")
+def rapport_estimation(eid: int, u=Depends(utilisateur)):
+    with db() as con:
+        estimation = con.execute("SELECT * FROM estimations WHERE id=? AND user_id=?",
+                                  (eid, u["id"])).fetchone()
+    if estimation is None:
+        raise HTTPException(404, "estimation introuvable")
+    entrees = json.loads(estimation["entrees"])
+    return Response(construire_pdf_rapport(estimation, entrees), media_type="application/pdf",
+                    headers={"Content-Disposition":
+                             f'attachment; filename="immoai-estimation-{eid}.pdf"',
+                             "Cache-Control": "private, no-store",
+                             "X-Content-Type-Options": "nosniff"})
 
 
 @app.get("/v1/history")
@@ -336,6 +749,124 @@ def supprimer(eid: int, u=Depends(utilisateur)):
         raise HTTPException(404, "estimation introuvable")
 
 
+@app.get("/v1/history/budget")
+def rechercher_budget(max_dh: int = Query(..., ge=0), u=Depends(utilisateur)):
+    """Recherche uniquement dans les estimations de l'utilisateur, jamais dans de fausses annonces."""
+    with db() as con:
+        rows=con.execute("SELECT * FROM estimations WHERE user_id=? AND prix<=? ORDER BY prix DESC LIMIT 100",
+                         (u["id"],max_dh)).fetchall()
+    return [ligne(r) for r in rows]
+
+
+@app.get("/v1/market/simulated")
+def marche_simule(ville: Optional[str] = None, type_bien: Optional[str] = None,
+                  u=Depends(utilisateur)):
+    chemin=Path(__file__).resolve().parent / "marche_simule.json"
+    if not chemin.is_file(): raise HTTPException(503,"statistiques simulées indisponibles")
+    data=json.loads(chemin.read_text(encoding="utf-8"))
+    if ville:
+        item=next((v for v in data["villes"] if v["ville"].casefold()==ville.casefold()),None)
+        if item is None: raise HTTPException(404,"ville inconnue")
+        if type_bien:
+            item={**item,"par_type":[x for x in item["par_type"] if x["type_bien"]==type_bien]}
+        data={**data,"villes":[item]}
+    return data
+
+
+@app.get("/v1/summary")
+def resume_utilisateur(u=Depends(utilisateur)):
+    with db() as con:
+        count=con.execute("SELECT COUNT(*) n FROM estimations WHERE user_id=?",(u["id"],)).fetchone()["n"]
+        last=con.execute("SELECT * FROM estimations WHERE user_id=? ORDER BY id DESC LIMIT 1",(u["id"],)).fetchone()
+        fav=con.execute("SELECT COUNT(*) n FROM favoris WHERE user_id=?",(u["id"],)).fetchone()["n"]
+        dossiers=con.execute("SELECT COUNT(*) n FROM dossiers WHERE user_id=?",(u["id"],)).fetchone()["n"]
+        notes=con.execute("SELECT COUNT(*) n FROM notes WHERE user_id=?",(u["id"],)).fetchone()["n"]
+    return {"estimations":count,"derniere_estimation":ligne(last) if last else None,
+            "favoris":fav,"dossiers":dossiers,"notes":notes}
+
+
+@app.get("/v1/favoris")
+def lister_favoris(u=Depends(utilisateur)):
+    with db() as con:
+        rows=con.execute("SELECT e.* FROM estimations e JOIN favoris f ON f.estimation_id=e.id WHERE f.user_id=? AND e.user_id=? ORDER BY f.id DESC",(u["id"],u["id"])).fetchall()
+    return [ligne(r) for r in rows]
+
+
+@app.post("/v1/favoris/{eid}",status_code=201)
+def ajouter_favori(eid:int,u=Depends(utilisateur)):
+    with db() as con:
+        own=con.execute("SELECT 1 FROM estimations WHERE id=? AND user_id=?",(eid,u["id"])).fetchone()
+        if not own: raise HTTPException(404,"estimation introuvable")
+        con.execute("INSERT OR IGNORE INTO favoris(user_id,estimation_id,cree_le) VALUES(?,?,?)",(u["id"],eid,maintenant()))
+    return {"statut":"ajouté"}
+
+
+@app.delete("/v1/favoris/{eid}",status_code=204)
+def supprimer_favori(eid:int,u=Depends(utilisateur)):
+    with db() as con:
+        con.execute("DELETE FROM favoris WHERE user_id=? AND estimation_id=?",(u["id"],eid))
+
+
+@app.get("/v1/dossiers")
+def lister_dossiers(u=Depends(utilisateur)):
+    with db() as con:
+        rows=con.execute("SELECT d.*, (SELECT COUNT(*) FROM notes n WHERE n.dossier_id=d.id AND n.user_id=d.user_id) notes FROM dossiers d WHERE user_id=? ORDER BY id DESC",(u["id"],)).fetchall()
+    return [dict(r) for r in rows]
+
+
+@app.delete("/v1/assistant/conversations/{conversation_id}", status_code=204)
+def supprimer_conversation_assistant(conversation_id: int, u=Depends(utilisateur)):
+    with db() as con:
+        existe = con.execute("SELECT 1 FROM assistant_conversations WHERE id=? AND user_id=?",
+                             (conversation_id, u["id"])).fetchone()
+        if existe is None:
+            raise HTTPException(404, "conversation introuvable")
+        con.execute("DELETE FROM assistant_messages WHERE conversation_id=? AND user_id=?",
+                    (conversation_id, u["id"]))
+        con.execute("DELETE FROM assistant_conversations WHERE id=? AND user_id=?",
+                    (conversation_id, u["id"]))
+
+
+@app.post("/v1/dossiers",status_code=201)
+def creer_dossier(d:NomDossier,u=Depends(utilisateur)):
+    try:
+        with db() as con:
+            cur=con.execute("INSERT INTO dossiers(user_id,nom,cree_le) VALUES(?,?,?)",(u["id"],d.nom.strip(),maintenant()))
+            return {"id":cur.lastrowid,"nom":d.nom.strip()}
+    except sqlite3.IntegrityError: raise HTTPException(409,"ce dossier existe déjà")
+
+
+@app.delete("/v1/dossiers/{did}",status_code=204)
+def supprimer_dossier(did:int,u=Depends(utilisateur)):
+    with db() as con:
+        con.execute("UPDATE notes SET dossier_id=NULL WHERE dossier_id=? AND user_id=?",(did,u["id"]))
+        cur=con.execute("DELETE FROM dossiers WHERE id=? AND user_id=?",(did,u["id"]))
+        if not cur.rowcount: raise HTTPException(404,"dossier introuvable")
+
+
+@app.get("/v1/notes")
+def lister_notes(u=Depends(utilisateur)):
+    with db() as con:
+        rows=con.execute("SELECT * FROM notes WHERE user_id=? ORDER BY modifie_le DESC",(u["id"],)).fetchall()
+    return [dict(r) for r in rows]
+
+
+@app.post("/v1/notes",status_code=201)
+def creer_note(n:NotePerso,u=Depends(utilisateur)):
+    with db() as con:
+        if n.estimation_id is not None and not con.execute("SELECT 1 FROM estimations WHERE id=? AND user_id=?",(n.estimation_id,u["id"])).fetchone(): raise HTTPException(404,"estimation introuvable")
+        if n.dossier_id is not None and not con.execute("SELECT 1 FROM dossiers WHERE id=? AND user_id=?",(n.dossier_id,u["id"])).fetchone(): raise HTTPException(404,"dossier introuvable")
+        cur=con.execute("INSERT INTO notes(user_id,estimation_id,dossier_id,contenu,cree_le,modifie_le) VALUES(?,?,?,?,?,?)",(u["id"],n.estimation_id,n.dossier_id,n.contenu,maintenant(),maintenant()))
+    return {"id":cur.lastrowid,"contenu":n.contenu}
+
+
+@app.delete("/v1/notes/{nid}",status_code=204)
+def supprimer_note(nid:int,u=Depends(utilisateur)):
+    with db() as con:
+        cur=con.execute("DELETE FROM notes WHERE id=? AND user_id=?",(nid,u["id"]))
+        if not cur.rowcount: raise HTTPException(404,"note introuvable")
+
+
 # ---------- administration ----------
 @app.get("/admin/users")
 def lister_users(a=Depends(admin)):
@@ -370,6 +901,39 @@ def stats(a=Depends(admin)):
                              "FROM estimations GROUP BY ville ORDER BY n DESC").fetchall()
     return {"utilisateurs": nu, "estimations": ne, "prix_moyen": moy,
             "par_ville": [dict(v) for v in villes], "modele": MODELE["version"]}
+
+
+@app.get("/admin/monitor")
+def supervision(a=Depends(admin)):
+    try:
+        with db() as con:
+            dernier = con.execute("SELECT cree_le FROM estimations ORDER BY id DESC LIMIT 1").fetchone()
+            nb_estimations = con.execute("SELECT COUNT(*) n FROM estimations").fetchone()["n"]
+        base = {"statut": "ok", "nb_estimations": nb_estimations,
+                "derniere_estimation": dernier["cree_le"] if dernier else None}
+    except sqlite3.Error:
+        base = {"statut": "erreur", "nb_estimations": None, "derniere_estimation": None}
+    meta = MODELE.get("meta", {})
+    fichier_prefect = Path(__file__).resolve().parent.parent / "reports" / "prefect" / "metrics.json"
+    derniere_evaluation = None
+    if fichier_prefect.is_file():
+        try:
+            derniere_evaluation = json.loads(fichier_prefect.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            pass
+    return {
+        "api": {"statut": "ok", "version": VERSION_API, "hote": HOTE,
+                "uptime_s": int(time.time() - DEMARRAGE)},
+        "base": base,
+        "modele": {"charge": "m" in MODELE, "version": MODELE.get("version"),
+                   "algorithme": meta.get("algorithme"), "r2_dh": meta.get("r2_dh"),
+                   "donnees": "simulees"},
+        "pipeline": {"derniere_evaluation_locale": derniere_evaluation,
+                     "drift": {"statut": "non_configure",
+                               "detail": "Aucune référence de drift en production n'est configurée."}},
+        "erreurs_api": list(ERREURS_API)[-20:],
+        "assistant_configure": bool(os.getenv("GROQ_API_KEY")),
+    }
 
 
 @app.post("/admin/model/reload")

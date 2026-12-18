@@ -1,0 +1,49 @@
+services:
+  immo-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: immo-api:1.9
+    restart: unless-stopped
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET dans .env}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?Define ADMIN_EMAIL dans .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Define ADMIN_PASSWORD dans .env}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      DB_PATH: /data/app.db
+      ORIGINES_AUTORISEES: http://localhost:8080,http://127.0.0.1:8080
+    volumes:
+      - immo_data:/data
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  immo-front:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: immo-front:1.14
+    restart: unless-stopped
+    depends_on:
+      immo-api:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8080/]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  immo_data:
