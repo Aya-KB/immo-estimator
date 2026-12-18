@@ -14,8 +14,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: "3.11", cache: pip }
-      - run: pip install -r requirements-api.txt pytest httpx
+        with: { python-version: "3.11", cache: pip, cache-dependency-path: requirements-api.txt }
+      - run: pip install -r requirements-api.txt pytest httpx pyyaml
       - name: Tests de l'API (auth, estimation, fonctions avancees, derive)
         run: python -m pytest -q tests/
       - name: Validation des fichiers YAML (DVC, parametres, Kubernetes)

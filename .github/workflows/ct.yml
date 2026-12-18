@@ -24,7 +24,7 @@ jobs:
           else echo "actif=true" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-python@v5
         if: steps.remote.outputs.actif == 'true'
-        with: { python-version: "3.11", cache: pip }
+        with: { python-version: "3.11", cache: pip, cache-dependency-path: requirements-api.txt }
       - if: steps.remote.outputs.actif == 'true'
         run: |
           pip install -r requirements-api.txt "dvc[s3]" pyyaml matplotlib
