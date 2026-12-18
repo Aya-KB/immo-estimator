@@ -1,0 +1,1 @@
+{"nom": "lent_w1_omp1", "url": "http://127.0.0.1:8100", "clients": 20, "requetes": 200, "duree_s": 79.07, "req_par_s": 2.5, "mediane_ms": 7628.8, "p95_ms": 10611.8, "statuts": {"200": 200}}

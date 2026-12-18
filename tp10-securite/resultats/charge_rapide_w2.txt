@@ -1,0 +1,1 @@
+{"nom": "rapide_w2", "url": "http://127.0.0.1:8100", "clients": 20, "requetes": 200, "duree_s": 64.34, "req_par_s": 3.1, "mediane_ms": 5286.7, "p95_ms": 12542.6, "statuts": {"200": 200}}

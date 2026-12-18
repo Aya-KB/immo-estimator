@@ -1,0 +1,9 @@
+# TP10 - CONTRE-EXEMPLE : ne jamais faire ça.
+# Même application que immo-api:1.9 mais avec les secrets gravés dans l'image
+# et un processus qui tourne en root.
+FROM immo-api:1.9
+USER root
+ENV CLE_API=admin \
+    JWT_SECRET=secret-jwt-ecrit-en-dur-dans-l-image-0123456789 \
+    ADMIN_EMAIL=admin@immo.ma \
+    ADMIN_PASSWORD=MotDePasseAdmin2026!

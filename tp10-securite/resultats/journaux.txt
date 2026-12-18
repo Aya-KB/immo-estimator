@@ -1,0 +1,10 @@
+== brouillon (tmp/brouillon.log) ==
+2026-12-18 22:17:18,702 INFO appel cle=admin donnees={'ville': 'Casablanca', 'type_bien': 'appartement', 'surface': 95, 'chambres': 3, 'score_quartier': 7, 'age': 10, 'etage': 3, 'jardin': 0, 'parking': 1, 'piscine': 0}
+2026-12-18 22:17:30,810 INFO appel cle=admin donnees={'ville': 'Casablanca', 'type_bien': 'appartement', 'surface': 'abc', 'chambres': 3, 'score_quartier': 7, 'age': 10, 'etage': 3, 'jardin': 0, 'parking': 1, 'piscine': 0}
+2026-12-18 22:17:33,224 INFO appel cle=admin donnees={'ville': 'Casablanca', 'type_bien': 'appartement', 'surface': -50, 'chambres': 3, 'score_quartier': 7, 'age': 10, 'etage': 3, 'jardin': 0, 'parking': 1, 'piscine': 0}
+== API réelle (tmp/api_https.log) ==
+2026-12-18 22:17:26,284 INFO request_id=888bd062-9a92-4c3d-a13d-3f2c61e6ad43 POST /v1/estimate status=200 duration_ms=132.1
+2026-12-18 22:17:33,204 INFO request_id=fad3f140-e3f3-4cac-92a2-46bf4f5c7b99 POST /v1/estimate status=422 duration_ms=218.4
+2026-12-18 22:18:15,908 INFO request_id=71b44c3f-ef74-4fbc-beb0-4f35f08fe0ce POST /v1/estimate status=429 duration_ms=6.6
+2026-12-18 22:18:24,221 INFO request_id=8e79a5e3-a9ba-4212-9ca9-d365c275f3d4 POST /auth/login status=401 duration_ms=301.2
+2026-12-18 22:18:46,887 INFO request_id=676e9352-a1f7-48ce-a66f-ec451c98748a POST /auth/login status=429 duration_ms=2.4

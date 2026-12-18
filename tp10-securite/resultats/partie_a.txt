@@ -1,0 +1,10 @@
+== bien de référence
+  Flask   -> 200 {"prix":1305344}
+  FastAPI -> 200 {"id":1,"prix":1305000,"bas":1071000,"haut":1540000,"devise":"DH","marge":0.1799,"version_modele":"immo-prix v9 (boosting_monotone)","prix_m2":13737,"fiabilite":{"niveau":"élevée","score":100,"exemple
+== surface="abc"
+  Flask   -> 500 <!doctype html> <html lang=en> <title>500 Internal Server Error</title> <h1>Internal Server Error</h1> <p>The server encountered an internal
+  FastAPI -> 422 {"detail":[{"type":"float_parsing","loc":["body","surface"],"msg":"Input should be a valid number, unable to parse string as a number","input":"abc"}]}
+== codes HTTP de l'API (question 2)
+  GET  /v1/estimation-inconnue    -> 404 {"detail":"Not Found"}
+  GET  /v1/estimate               -> 405 {"detail":"Method Not Allowed"}
+  POST /v1/estimate               -> 422 {"detail":[{"type":"float_parsing","loc":["body","surface"],"msg":"Input should be a valid

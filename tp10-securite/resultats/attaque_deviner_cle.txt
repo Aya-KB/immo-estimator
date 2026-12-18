@@ -1,0 +1,31 @@
+== brouillon : dictionnaire de clés ==
+essai  1 cle=123456     -> 401
+essai  2 cle=password   -> 401
+essai  3 cle=azerty     -> 401
+essai  4 cle=secret     -> 401
+essai  5 cle=root       -> 401
+essai  6 cle=test       -> 401
+essai  7 cle=immo       -> 401
+essai  8 cle=maroc      -> 401
+essai  9 cle=qwerty     -> 401
+essai 10 cle=letmein    -> 401
+essai 11 cle=admin123   -> 401
+essai 12 cle=admin      -> 200
+CLE TROUVEE : admin en 12 essais -> {'prix': 1305344}
+== API réelle : dictionnaire de mots de passe sur /auth/login ==
+essai  1 mdp=123456     -> 401 identifiants invalides
+essai  2 mdp=password   -> 401 identifiants invalides
+essai  3 mdp=azerty     -> 401 identifiants invalides
+essai  4 mdp=secret     -> 401 identifiants invalides
+essai  5 mdp=root       -> 401 identifiants invalides
+essai  6 mdp=test       -> 401 identifiants invalides
+essai  7 mdp=immo       -> 401 identifiants invalides
+essai  8 mdp=maroc      -> 401 identifiants invalides
+essai  9 mdp=qwerty     -> 401 identifiants invalides
+essai 10 mdp=letmein    -> 401 identifiants invalides
+essai 11 mdp=admin123   -> 429 trop de requetes, reessayez dans une minute
+essai 12 mdp=admin      -> 429 trop de requetes, reessayez dans une minute
+essai 13 mdp=changeme   -> 429 trop de requetes, reessayez dans une minute
+essai 14 mdp=motdepasse -> 429 trop de requetes, reessayez dans une minute
+essai 15 mdp=000000     -> 429 trop de requetes, reessayez dans une minute
+bilan : {401: 10, 429: 5}

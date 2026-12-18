@@ -1,0 +1,4 @@
+certs/
+tmp/
+*.env
+__pycache__/

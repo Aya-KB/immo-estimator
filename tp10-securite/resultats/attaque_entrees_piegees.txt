@@ -1,0 +1,9 @@
+piège              | brouillon (HTTP)                 | API réelle (HTTPS)
+surface texte      | 500 page HTML de trace (31311 oc... | 422 Input should be a valid number, unable to parse string as a ...
+surface negative   | 200 {'prix': 352880}             | 422 Input should be greater than or equal to 10
+surface enorme     | 200 {'prix': 5458199}            | 422 Input should be less than or equal to 2000
+ville inconnue     | 200 {'prix': 927623}             | 422 Input should be 'Casablanca', 'Rabat', 'Marrakech', 'Tanger'...
+injection SQL      | 200 {'prix': 927623}             | 422 Input should be 'Casablanca', 'Rabat', 'Marrakech', 'Tanger'...
+champ en trop      | 200 {'prix': 1305344}            | 422 Extra inputs are not permitted
+champ manquant     | 500 page HTML de trace (21973 oc... | 422 Field required
+chambres 999       | 200 {'prix': 1315017}            | 422 Input should be less than or equal to 15

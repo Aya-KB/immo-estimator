@@ -1,0 +1,2 @@
+brouillon : {200: 100}
+API réelle : {200: 29, 429: 71} | premier 429 à la requête 30

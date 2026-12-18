@@ -1,0 +1,9 @@
+brouillon : 500 text/html; charset=utf-8 22500 octets
+  titre de la page    : KeyError: "['chambres', 'score_quartier', 'age', 'etage', 'jardin', 'parking', 'piscine'] not in index"
+ // We
+  débogueur Werkzeug  : True
+  chemins du serveur  : ['C:\\immo\\immo-estimator\\.venv\\Lib\\site-packages\\flask\\app.py', 'C:\\immo\\immo-estimator\\.venv\\Lib\\site-packages\\pandas\\core\\frame.py', 'C:\\immo\\immo-estimator\\.venv\\Lib\\site-packages\\pandas\\core\\indexes\\base.py', 'C:\\immo\\immo-estimator\\src\\commun.py', 'C:\\immo\\immo-estimator\\tp10-securite\\brouillon.py']
+  code source exposé  : ['log.info("appel cle=%s donnees=%s", cle, donnees)   # défaut 4 : secret + données au journal', 'if cle != CLE_API:']
+  secret du débogueur : True
+API réelle : 422 application/json X-Request-ID = 930e9b5a-20a5-4718-b3a5-22751abe7663
+  corps : {"detail":[{"type":"missing","loc":["body","type_bien"],"msg":"Field required","input":{"ville":"Casablanca","surface":"abc"}},{"type":"float_parsing","loc":["body","surface"],"msg":"Input should be a valid number, unable to parse string as a number","input":"abc"},{"type":"missing","loc":["body","chambres"],"msg":"Field required","input":{"ville":"Casablanca","surface":"abc"}},{"type":"missing","
