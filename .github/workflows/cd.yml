@@ -1,0 +1,27 @@
+# CD : a chaque tag de version (v*), on construit et publie les images Docker (API et front).
+# Le deploiement Kubernetes se fait ensuite avec scripts/deployer.ps1 (cluster local Docker Desktop).
+name: CD
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+  packages: write
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { nom: immo-api, contexte: ., fichier: Dockerfile }
+          - { nom: immo-front, contexte: frontend, fichier: frontend/Dockerfile }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.contexte }}
+          file: ${{ matrix.fichier }}
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/${{ matrix.nom }}:${{ github.ref_name }}

@@ -34,3 +34,8 @@ SHAP global approché calculé sur 40 lignes expliquées, avec 60 lignes de réf
 ## Limites et équité
 
 Les erreurs hors pli sont ventilées par ville et type de bien dans `erreurs_groupes.csv`. Cette ventilation décrit des écarts de performance sur des catégories immobilières; elle ne constitue pas une analyse d'équité sur des attributs protégés, absents du jeu de données. Les estimations restent indicatives et ne garantissent ni prix de vente, ni rentabilité, ni valorisation.
+
+
+## Limite constatée (décembre 2026)
+
+La contrainte de monotonie porte sur `surface`, mais la variable dérivée `surface_par_chambre` n'est pas contrainte. À nombre de chambres fixé, la courbe prix/surface de l'outil « Et si ? » peut présenter un creux local (−1,2 % mesuré entre deux points voisins pour un appartement de Casablanca). Correctif prévu : contraindre aussi `surface_par_chambre` (+1) au prochain réentraînement, puis valider par le quality gate.

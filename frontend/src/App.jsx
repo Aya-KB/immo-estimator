@@ -12,6 +12,8 @@ const Bibliotheque = lazy(() => import('./pages/Bibliotheque.jsx'))
 const Marche = lazy(() => import('./pages/Marche.jsx'))
 const Admin = lazy(() => import('./pages/Admin.jsx'))
 const Profil = lazy(() => import('./pages/Profil.jsx'))
+const Budget = lazy(() => import('./pages/Budget.jsx'))
+const Suivi = lazy(() => import('./pages/Suivi.jsx'))
 
 class ErrorInterface extends Component {
   state = { hasError: false }
@@ -79,6 +81,8 @@ export default function App() {
               <Route path="/bibliotheque" element={<Bibliotheque />} />
               <Route path="/profil" element={<Profil />} />
               <Route path="/marche" element={<Marche />} />
+              <Route path="/budget" element={<Budget />} />
+              <Route path="/suivi" element={<Suivi />} />
             </Route>
           </Route>
           <Route element={<Protege admin />}><Route element={<Layout />}><Route path="/admin" element={<Admin />} /></Route></Route>

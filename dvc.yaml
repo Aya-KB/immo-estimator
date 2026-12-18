@@ -1,4 +1,16 @@
 stages:
+  valider:
+    cmd: '.\.venv\Scripts\python.exe src\valider_donnees.py'
+    deps:
+      - data/brut/immobilier_simule.csv
+      - src/commun.py
+      - src/valider_donnees.py
+    metrics:
+      - reports/qualite_donnees.json:
+          cache: false
+    outs:
+      - reports/qualite_donnees.md:
+          cache: false
   preparer:
     cmd: '.\.venv\Scripts\python.exe src\preparer.py'
     deps:

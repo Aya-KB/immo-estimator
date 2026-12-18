@@ -23,3 +23,6 @@ reports/*.log
 reports/frontend-port-forward.*
 reports/prefect/*.db*
 models/automl/h2o/
+
+# modele de production : necessaire a la CI et a l image Docker
+!models/prod/model.pkl

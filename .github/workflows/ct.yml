@@ -1,0 +1,35 @@
+# CT (entrainement continu) : chaque lundi 6 h, ou quand le pointeur des donnees change,
+# on rejoue le pipeline DVC (valider -> preparer -> entrainer -> evaluer -> quality_gate).
+# Un modele sous le seuil fait echouer le job : il n'est jamais promu.
+# Prerequis : un remote DVC accessible depuis GitHub (secret DVC_REMOTE_URL). Sans lui,
+# le job s'arrete proprement ; le CT local est assure par le deploiement Prefect planifie.
+name: CT
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  push:
+    paths: ["data/brut/*.dvc", "params.yaml", "src/**"]
+  workflow_dispatch:
+jobs:
+  reentrainement:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Remote DVC configure ?
+        id: remote
+        run: |
+          if [ -z "${{ secrets.DVC_REMOTE_URL }}" ]; then
+            echo "Aucun remote DVC partage : CT execute localement par Prefect (cron 0 6 * * 1)."
+            echo "actif=false" >> "$GITHUB_OUTPUT"
+          else echo "actif=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-python@v5
+        if: steps.remote.outputs.actif == 'true'
+        with: { python-version: "3.11", cache: pip }
+      - if: steps.remote.outputs.actif == 'true'
+        run: |
+          pip install -r requirements-api.txt "dvc[s3]" pyyaml matplotlib
+          dvc remote add -d -f ci "${{ secrets.DVC_REMOTE_URL }}"
+          dvc pull
+          sed -i 's#.\\.venv\\Scripts\\python.exe #python #; s#\\#/#g' dvc.yaml
+          dvc repro
+          cat reports/dvc/quality_gate.json

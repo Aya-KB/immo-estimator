@@ -61,7 +61,7 @@ BASE_DOCS = Path(__file__).resolve().parent.parent / "docs" / "assistant"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 journal = logging.getLogger("immo-api")   # jamais d'e-mail, de mot de passe ni de jeton
 
-VERSION_API = "1.6"
+VERSION_API = "2.0"
 HOTE = socket.gethostname()
 app = FastAPI(title="ImmoEstimator API", version=VERSION_API)
 app.add_middleware(CORSMiddleware, allow_origins=ORIGINES, allow_credentials=False,
@@ -254,6 +254,8 @@ class Estimation(BaseModel):
     devise: str = "DH"
     marge: float
     version_modele: str
+    prix_m2: Optional[int] = None
+    fiabilite: Optional[dict] = None
 
 
 class Modif(BaseModel):
@@ -393,6 +395,77 @@ def model_info():
             "donnees": "simulees (voir rapport)"}
 
 
+# ---------- fonctions avancees : fiabilite, diagnostic, prediction groupee ----------
+_DOMAINE = {}
+
+
+def domaine():
+    """Statistiques agregees du jeu d'entrainement (src/generer_domaine.py)."""
+    if not _DOMAINE:
+        chemin = Path(__file__).resolve().parent / "domaine_entrainement.json"
+        _DOMAINE.update(json.loads(chemin.read_text(encoding="utf-8")) if chemin.is_file() else {})
+    return _DOMAINE
+
+
+def predire_biens(biens):
+    """Prix en DH pour une liste de biens (dict), en un seul appel au modele."""
+    X, _ = construire(pd.DataFrame(biens))
+    return np.exp(MODELE["m"].predict(X))
+
+
+def evaluer_fiabilite(d):
+    """Fiabilite du repere : densite d'exemples proches et position dans le domaine appris.
+
+    Ce n'est pas une probabilite d'exactitude : c'est un signal sur la quantite
+    d'exemples (simules) comparables vus par le modele."""
+    dom = domaine()
+    if not dom:
+        return None
+    n = dom["effectifs_ville_type"].get(d["ville"], {}).get(d["type_bien"], 0)
+    t = dom["par_type"][d["type_bien"]]
+    score, raisons = 100, []
+    if n == 0:
+        score -= 45; raisons.append(f"aucun {d['type_bien']} à {d['ville']} dans les données d'apprentissage")
+    elif n < 20:
+        score -= 30; raisons.append(f"peu d'exemples comparables ({n} {d['type_bien']}s à {d['ville']})")
+    elif n < 50:
+        score -= 12; raisons.append(f"exemples comparables en nombre moyen ({n})")
+    else:
+        raisons.append(f"{n} exemples comparables ({d['type_bien']}s à {d['ville']})")
+    s = t["surface"]
+    if d["surface"] < s["min"] or d["surface"] > s["max"]:
+        score -= 35; raisons.append(f"surface hors de la plage apprise ({s['min']:.0f}–{s['max']:.0f} m²)")
+    elif d["surface"] < s["p5"] or d["surface"] > s["p95"]:
+        score -= 15; raisons.append("surface atypique pour ce type de bien")
+    if d["age"] > t["age"]["max"]:
+        score -= 15; raisons.append("bien plus ancien que tous les exemples appris")
+    if d["surface"] / max(d["chambres"], 1) < 9:
+        score -= 15; raisons.append("nombre de chambres élevé pour la surface")
+    score = max(5, min(100, score))
+    niveau = "élevée" if score >= 75 else "moyenne" if score >= 50 else "faible"
+    return {"niveau": niveau, "score": score, "exemples_comparables": n, "raisons": raisons,
+            "note": "Signal de couverture des données simulées, pas une garantie de prix."}
+
+
+def diagnostic_shap(facteurs, seuil=2.0):
+    """Transforme les contributions SHAP en atouts / points faibles lisibles."""
+    phrases = {"Surface": "la surface", "Nombre de chambres": "le nombre de chambres",
+               "Indice de quartier saisi": "l'indice de quartier", "Ancienneté du bien": "l'âge du bien",
+               "Étage": "l'étage", "Équipements": "les équipements (jardin, parking, piscine)",
+               "Ville renseignée": "la ville", "Type de bien renseigné": "le type de bien"}
+    atouts, faibles = [], []
+    for f in facteurs:
+        v = f["impact_pct_approx"]
+        if abs(v) < seuil:
+            continue
+        texte = f"{phrases.get(f['facteur'], f['facteur']).capitalize()} " + \
+                (f"tire l'estimation vers le haut (≈ +{v:.0f} %)" if v > 0
+                 else f"tire l'estimation vers le bas (≈ {v:.0f} %)")
+        (atouts if v > 0 else faibles).append({"facteur": f["facteur"], "texte": texte,
+                                               "impact_pct_approx": v})
+    return atouts[:4], faibles[:4]
+
+
 EXPLICATEUR_SHAP = None
 def expliquer_bien(b: Bien):
     """Contributions SHAP en log-prix, regroupées en facteurs lisibles."""
@@ -416,8 +489,10 @@ def expliquer_bien(b: Bien):
             effet=float(sum(contributions[colonnes.index(n)] for n in noms if n in colonnes))
             detail.append({"facteur":lib,"impact_pct_approx":round((np.exp(effet)-1)*100,1),"sens":"augmente" if effet>0 else "diminue" if effet<0 else "neutre"})
         detail.sort(key=lambda x:abs(x["impact_pct_approx"]),reverse=True)
+        atouts, faiblesses = diagnostic_shap(detail)
         return {"prix_estime_dh":int(round(np.exp(float(MODELE["m"].predict(X)[0])))),
-                "facteurs":detail,"methode":"SHAP sur log-prix, effets regroupés et convertis en variation relative approximative",
+                "facteurs":detail, "atouts":atouts, "points_faibles":faiblesses,
+                "fiabilite":evaluer_fiabilite(b.model_dump()),"methode":"SHAP sur log-prix, effets regroupés et convertis en variation relative approximative",
                 "limite":"Explication du modèle entraîné sur données simulées; ne prouve pas les causes d'un prix réel."}
     except Exception:
         journal.exception("explication SHAP indisponible")
@@ -589,7 +664,8 @@ def estimer(b: Bien, u=Depends(utilisateur)):
         eid = cur.lastrowid
     journal.info("estimation id=%s user_id=%s modele=%s", eid, u["id"], MODELE["version"])
     return Estimation(id=eid, prix=p, bas=bas, haut=haut, marge=round(marge, 4),
-                      version_modele=MODELE["version"])
+                      version_modele=MODELE["version"], prix_m2=int(round(p / b.surface)),
+                      fiabilite=evaluer_fiabilite(d))
 
 
 def construire_pdf(lignes):
@@ -941,3 +1017,152 @@ def recharger(a=Depends(admin)):
     charger_modele()
     journal.info("modele recharge par user_id=%s : %s", a["id"], MODELE["version"])
     return {"version_modele": MODELE["version"]}
+
+
+# ---------- fonctionnalites avancees de l'espace utilisateur ----------
+VARIABLES_SENSIBILITE = {
+    "surface": "Surface (m²)", "age": "Âge du bien (années)", "score_quartier": "Indice de quartier",
+    "etage": "Étage", "chambres": "Chambres", "jardin": "Jardin", "parking": "Parking",
+    "piscine": "Piscine",
+}
+
+
+class DemandeSensibilite(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    bien: Bien
+    variable: Literal[tuple(VARIABLES_SENSIBILITE)]
+
+
+def grille(variable, d):
+    if variable == "surface":
+        bas, haut = max(10, d["surface"] * 0.5), min(2000, d["surface"] * 1.6)
+        return sorted({int(round(x)) for x in np.linspace(bas, haut, 15)})
+    return {"age": list(range(0, 61, 5)), "score_quartier": list(range(1, 11)),
+            "etage": list(range(0, 11)), "chambres": list(range(1, 9))}.get(variable, [0, 1])
+
+
+@app.post("/v1/estimate/sensibilite")
+def sensibilite(q: DemandeSensibilite, u=Depends(utilisateur)):
+    """Courbe « et si ? » : une seule caracteristique varie, rien n'est enregistre."""
+    limiter("sens:%s" % u["id"], LIMITE_ESTIMATIONS)
+    d = q.bien.model_dump()
+    valeurs = grille(q.variable, d)
+    prix = predire_biens([{**d, q.variable: v} for v in valeurs])
+    actuel = float(predire_biens([d])[0])
+    return {"variable": q.variable, "libelle": VARIABLES_SENSIBILITE[q.variable],
+            "valeur_actuelle": d[q.variable], "prix_actuel": int(round(actuel, -3)),
+            "points": [{"valeur": v, "prix": int(round(float(p), -3)),
+                        "ecart_pct": round(100 * (float(p) - actuel) / actuel, 1)}
+                       for v, p in zip(valeurs, prix)],
+            "limite": "Comportement du modèle sur données simulées ; ne prédit pas l'effet d'une rénovation réelle."}
+
+
+@app.get("/v1/budget/potentiel")
+def potentiel_budget(budget: int = Query(..., ge=100_000, le=100_000_000),
+                     type_bien: Literal[tuple(TYPES)] = "appartement",
+                     score_quartier: int = Query(5, ge=1, le=10),
+                     age: int = Query(10, ge=0, le=150), u=Depends(utilisateur)):
+    """« Que puis-je viser avec X DH ? » : surface estimee accessible par ville pour un profil type.
+    Ce sont des profils simules calcules par le modele, jamais des annonces."""
+    limiter("budget:%s" % u["id"], LIMITE_ESTIMATIONS)
+    dom = domaine()["par_type"][type_bien]
+    m2_ch = dom["m2_par_chambre_median"]
+    surfaces = list(range(15, int(min(2000, dom["surface"]["max"] * 1.3)) + 1, 5))
+    biens = []
+    for v in VILLES:
+        for s in surfaces:
+            biens.append({"ville": v, "type_bien": type_bien, "surface": s,
+                          "chambres": int(min(8, max(1, round(s / m2_ch)))),
+                          "score_quartier": score_quartier, "age": age,
+                          "etage": 2 if type_bien in ("appartement", "studio") else 0,
+                          "jardin": int(dom["taux_jardin"] >= .5), "parking": int(dom["taux_parking"] >= .5),
+                          "piscine": int(dom["taux_piscine"] >= .5)})
+    prix = predire_biens(biens)
+    resultats = []
+    for i, v in enumerate(VILLES):
+        bloc = prix[i * len(surfaces):(i + 1) * len(surfaces)]
+        ok = [k for k, p in enumerate(bloc) if p <= budget]
+        if not ok:
+            resultats.append({"ville": v, "accessible": False, "surface_max": None,
+                              "prix_estime": int(round(float(bloc[0]), -3)), "prix_m2": None})
+            continue
+        k = max(ok); s = surfaces[k]; b = biens[i * len(surfaces) + k]
+        resultats.append({"ville": v, "accessible": True, "surface_max": s, "chambres": b["chambres"],
+                          "prix_estime": int(round(float(bloc[k]), -3)),
+                          "prix_m2": int(round(float(bloc[k]) / s)),
+                          "hors_domaine": s > dom["surface"]["p95"],
+                          "exemples_comparables": domaine()["effectifs_ville_type"][v][type_bien]})
+    resultats.sort(key=lambda r: (r["surface_max"] or 0), reverse=True)
+    return {"budget": budget, "type_bien": type_bien,
+            "profil": {"score_quartier": score_quartier, "age": age,
+                       "chambres": f"≈ 1 chambre pour {m2_ch:.0f} m²"},
+            "villes": resultats,
+            "avertissement": "Profils types calculés par le modèle sur données simulées : ce ne sont ni des annonces ni des prix de marché."}
+
+
+def _cle_bien(entrees):
+    return json.dumps(entrees, sort_keys=True)
+
+
+@app.get("/v1/history/suivi")
+def suivi_estimations(u=Depends(utilisateur)):
+    """Regroupe les estimations d'un meme bien et le re-estime avec le modele actuel."""
+    with db() as con:
+        rows = con.execute("SELECT * FROM estimations WHERE user_id=? ORDER BY id",
+                           (u["id"],)).fetchall()
+    groupes = {}
+    for r in rows:
+        it = ligne(r)
+        groupes.setdefault(_cle_bien(it["entrees"]), []).append(it)
+    biens = [g[0]["entrees"] for g in groupes.values()]
+    actuels = predire_biens(biens) if biens else []
+    sortie = []
+    for (cle, g), p in zip(groupes.items(), actuels):
+        maintenant_prix = int(round(float(p), -3))
+        premier = g[0]["prix"]
+        sortie.append({"bien": g[0]["entrees"], "nb_estimations": len(g),
+                       "serie": [{"id": x["id"], "date": x["date"], "prix": x["prix"],
+                                  "version_modele": x["version_modele"]} for x in g],
+                       "reestimation": {"prix": maintenant_prix, "version_modele": MODELE["version"],
+                                        "ecart_vs_premiere_pct": round(100 * (maintenant_prix - premier) / premier, 1)}})
+    sortie.sort(key=lambda s: s["serie"][-1]["date"], reverse=True)
+    return {"biens": sortie,
+            "note": "Évolution de l'estimation du modèle (versions, saisies), pas une évolution du marché."}
+
+
+def _psi(attendu, observe):
+    a = np.clip(np.asarray(attendu, float), 1e-4, None); o = np.clip(np.asarray(observe, float), 1e-4, None)
+    return float(np.sum((o - a) * np.log(o / a)))
+
+
+@app.get("/admin/drift")
+def derive_donnees(fenetre: int = Query(200, ge=10, le=5000), a=Depends(admin)):
+    """Surveillance de derive : saisies recentes des utilisateurs vs donnees d'entrainement.
+    PSI > 0,2 ou ecart de moyenne > 0,5 ecart-type = alerte."""
+    ref = domaine().get("reference_drift")
+    if not ref:
+        raise HTTPException(503, "référence de dérive absente")
+    with db() as con:
+        rows = con.execute("SELECT entrees FROM estimations ORDER BY id DESC LIMIT ?", (fenetre,)).fetchall()
+    if len(rows) < 30:
+        return {"statut": "insuffisant", "observations": len(rows),
+                "detail": "Au moins 30 estimations sont nécessaires pour un test de dérive."}
+    df = pd.DataFrame([json.loads(r["entrees"]) for r in rows])
+    variables = []
+    for c in ["surface", "chambres", "score_quartier", "age", "etage"]:
+        r = ref[c]; bords = np.array(r["bords"], float)
+        hist, _ = np.histogram(np.clip(df[c], bords[0], bords[-1]), bins=bords)
+        psi = _psi(r["proportions"], hist / hist.sum())
+        smd = (float(df[c].mean()) - r["moyenne"]) / (r["ecart_type"] or 1)
+        variables.append({"variable": c, "psi": round(psi, 3), "ecart_moyenne_sd": round(smd, 2),
+                          "moyenne_reference": round(r["moyenne"], 1), "moyenne_observee": round(float(df[c].mean()), 1),
+                          "alerte": psi > 0.2 or abs(smd) > 0.5})
+    for c in ["ville", "type_bien"]:
+        cats = list(ref[c]); obs = df[c].value_counts(normalize=True)
+        psi = _psi([ref[c][k] for k in cats], [obs.get(k, 0.0) for k in cats])
+        variables.append({"variable": c, "psi": round(psi, 3), "alerte": psi > 0.2})
+    alertes = [v["variable"] for v in variables if v["alerte"]]
+    return {"statut": "alerte" if alertes else "stable", "observations": len(df),
+            "variables_en_alerte": alertes, "variables": variables,
+            "regle": "PSI > 0,2 ou |écart de moyenne| > 0,5 écart-type",
+            "action": "Une alerte persistante justifie de relancer le flow Prefect de réentraînement."}

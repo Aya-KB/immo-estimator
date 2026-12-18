@@ -1,0 +1,52 @@
+{
+  "jeu_versionne": {
+    "audit": {
+      "lignes": 2000,
+      "valeurs_manquantes": {},
+      "doublons": 0,
+      "ville_inconnue": 0,
+      "type_inconnu": 0,
+      "hors_bornes": {},
+      "prix_m2_extremes_iqr3": 0,
+      "incoherences": {
+        "etage_non_nul_maison_villa_riad": 0,
+        "moins_de_9m2_par_chambre": 0
+      }
+    },
+    "lignes_apres_nettoyage": 2000
+  },
+  "demonstration_copie_abimee": {
+    "audit_avant": {
+      "lignes": 2025,
+      "valeurs_manquantes": {
+        "surface": 30
+      },
+      "doublons": 24,
+      "ville_inconnue": 10,
+      "type_inconnu": 0,
+      "hors_bornes": {
+        "surface": 8,
+        "prix": 15
+      },
+      "prix_m2_extremes_iqr3": 8,
+      "incoherences": {
+        "etage_non_nul_maison_villa_riad": 0,
+        "moins_de_9m2_par_chambre": 8
+      }
+    },
+    "lignes_apres_nettoyage": 1939,
+    "audit_apres": {
+      "lignes": 1939,
+      "valeurs_manquantes": {},
+      "doublons": 0,
+      "ville_inconnue": 0,
+      "type_inconnu": 0,
+      "hors_bornes": {},
+      "prix_m2_extremes_iqr3": 0,
+      "incoherences": {
+        "etage_non_nul_maison_villa_riad": 0,
+        "moins_de_9m2_par_chambre": 0
+      }
+    }
+  }
+}

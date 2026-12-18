@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth.jsx'
 
-const liens = [['/','Accueil'], ['/estimer','Estimer'], ['/simulateurs','Simulateurs'], ['/marche','Marché'], ['/bibliotheque','Bibliothèque']]
+const liens = [['/','Accueil'], ['/estimer','Estimer'], ['/budget','Mon budget'], ['/simulateurs','Simulateurs'], ['/marche','Marché'], ['/suivi','Suivi'], ['/bibliotheque','Bibliothèque']]
 function Lien({to,enfants,onClick}) { return <NavLink to={to} end={to==='/'} onClick={onClick} className={({isActive})=>'rounded-full px-3.5 py-2 text-sm font-medium transition '+(isActive?'bg-teal-50 text-teal-800':'text-slate-600 hover:bg-slate-100 hover:text-slate-950')}>{enfants}</NavLink> }
 export default function Layout(){
  const {user,deconnecter}=useAuth(); const lieu=useLocation(); const [menu,setMenu]=useState(false); useEffect(()=>setMenu(false),[lieu.pathname]); const assistant=lieu.pathname==='/assistant'

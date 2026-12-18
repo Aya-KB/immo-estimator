@@ -115,3 +115,27 @@ stages:
       hash: md5
       md5: 126cabbb374c61d1b424341a0b123723
       size: 70
+  valider:
+    cmd: .\.venv\Scripts\python.exe src\valider_donnees.py
+    deps:
+    - path: data/brut/immobilier_simule.csv
+      hash: md5
+      md5: 25548489266049bcb6b7088d58acfdc2
+      size: 107629
+    - path: src/commun.py
+      hash: md5
+      md5: 33cb7f56252791d15252305cfa80a405
+      size: 1357
+    - path: src/valider_donnees.py
+      hash: md5
+      md5: a2920ab5ab9fd8521d5d9e1ac36088c6
+      size: 5606
+    outs:
+    - path: reports/qualite_donnees.json
+      hash: md5
+      md5: 6481a47a3b50f4cc444ac2ba2fd1349d
+      size: 1251
+    - path: reports/qualite_donnees.md
+      hash: md5
+      md5: fd5a84ed23ce8b4e6f3f61f85dd3a0df
+      size: 940
