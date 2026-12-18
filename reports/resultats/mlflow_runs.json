@@ -1,0 +1,46 @@
+[
+  {
+    "algorithme": "regression_lineaire",
+    "run_id": "3881a97c6b384202b83cbf4af55dc6f1"
+  },
+  {
+    "algorithme": "gradient_boosting",
+    "run_id": "98ce37df53234c5fa1d43ec0220e920c"
+  },
+  {
+    "algorithme": "lasso",
+    "run_id": "2154fba2b3384425b4ea833c65548123"
+  },
+  {
+    "algorithme": "knn",
+    "run_id": "49ab2b0e15ef444d8e66a1aa19bb285a"
+  },
+  {
+    "algorithme": "arbre",
+    "run_id": "8299ce33bb8f4fd98313e39a49dd2a4d"
+  },
+  {
+    "algorithme": "foret",
+    "run_id": "9ce9870c188841ed943e08b3b47b1506"
+  },
+  {
+    "algorithme": "extra_trees",
+    "run_id": "90361c3fda4940878c3af301f3c0502f"
+  },
+  {
+    "algorithme": "boosting",
+    "run_id": "3b4c25996bb14b42ad3fa5435e9f83b0"
+  },
+  {
+    "algorithme": "boosting_monotone",
+    "run_id": "fa96c810df8e4d458da3dc1dd51c61f2"
+  },
+  {
+    "algorithme": "svr",
+    "run_id": "dd7850dfd4a040f5a72480adef03856f"
+  },
+  {
+    "algorithme": "reseau_neurones",
+    "run_id": "80577b6d76c04d43a4366fd6bbc8f7a4"
+  }
+]

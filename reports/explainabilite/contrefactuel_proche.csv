@@ -1,0 +1,3 @@
+scenario,prix_modele_dh,surface,chambres,score_quartier,age,etage,jardin,parking,piscine,surface_par_chambre,equipements,ville_Casablanca,ville_Rabat,ville_Marrakech,ville_Tanger,ville_Agadir,ville_Fes,ville_Meknes,ville_Oujda,ville_Kenitra,ville_El Jadida,type_appartement,type_maison,type_studio,type_villa,type_riad
+bien de référence,505054.88528656267,77.0,2.0,4.0,36.0,3.0,0.0,0.0,0.0,38.5,0.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,0.0
+observation proche avec prédiction +10%,704379.0032481796,110.0,3.0,4.0,34.0,2.0,0.0,0.0,0.0,36.666666666666664,0.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,0.0

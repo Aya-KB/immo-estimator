@@ -1,0 +1,8 @@
+{
+  "version_registre": 7,
+  "algorithme": "boosting",
+  "r2_dh": 0.9693,
+  "marge_p80": 0.1836,
+  "erreur_relative_mediane": 0.0992,
+  "exporte_le": "2026-12-08T23:19:43+00:00"
+}

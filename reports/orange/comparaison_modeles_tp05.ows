@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='utf-8'?>
+<scheme version="2.0" title="ImmoAI — Comparaison TP05" description="Comparer trois régressions Orange sur le jeu immobilier simulé.">
+	<nodes>
+		<node id="0" name="File" qualified_name="Orange.widgets.data.owfile.OWFile" project_name="" version="" title="Biens simulés — cible prix" position="(100, 220)" />
+		<node id="1" name="Linear Regression" qualified_name="Orange.widgets.model.owlinearregression.OWLinearRegression" project_name="" version="" title="Régression linéaire" position="(390, 70)" />
+		<node id="2" name="kNN" qualified_name="Orange.widgets.model.owknn.OWKNNLearner" project_name="" version="" title="kNN — tester avec normalisation" position="(390, 220)" />
+		<node id="3" name="Gradient Boosting" qualified_name="Orange.widgets.model.owgradientboosting.OWGradientBoosting" project_name="" version="" title="Gradient Boosting" position="(390, 370)" />
+		<node id="4" name="Test and Score" qualified_name="Orange.widgets.evaluate.owtestandscore.OWTestAndScore" project_name="" version="" title="Comparaison — CV 5 plis" position="(760, 220)" />
+	</nodes>
+	<links>
+		<link id="0" source_node_id="0" sink_node_id="1" source_channel="Data" sink_channel="Data" enabled="true" source_channel_id="data" sink_channel_id="data" />
+		<link id="1" source_node_id="0" sink_node_id="2" source_channel="Data" sink_channel="Data" enabled="true" source_channel_id="data" sink_channel_id="data" />
+		<link id="2" source_node_id="0" sink_node_id="3" source_channel="Data" sink_channel="Data" enabled="true" source_channel_id="data" sink_channel_id="data" />
+		<link id="3" source_node_id="0" sink_node_id="4" source_channel="Data" sink_channel="Data" enabled="true" source_channel_id="data" sink_channel_id="train_data" />
+		<link id="4" source_node_id="1" sink_node_id="4" source_channel="Learner" sink_channel="Learner" enabled="true" source_channel_id="learner" sink_channel_id="learner" />
+		<link id="5" source_node_id="2" sink_node_id="4" source_channel="Learner" sink_channel="Learner" enabled="true" source_channel_id="learner" sink_channel_id="learner" />
+		<link id="6" source_node_id="3" sink_node_id="4" source_channel="Learner" sink_channel="Learner" enabled="true" source_channel_id="learner" sink_channel_id="learner" />
+	</links>
+	<annotations />
+	<thumbnail />
+	<node_properties>
+		<properties node_id="0" format="literal">{'source': 0, 'url': 'C:\\immo\\immo-estimator\\data\\prepare\\immobilier_orange.tab', 'recent_urls': ['C:\\immo\\immo-estimator\\data\\prepare\\immobilier_orange.tab']}</properties>
+		<properties node_id="3" format="literal">{'n_estimators': 100, 'learning_rate': 0.1, 'max_depth': 3, 'random_state': True, 'subsample': 1, 'min_samples_split': 2}</properties>
+		<properties node_id="4" format="literal">{'resampling': 0, 'n_folds': 5, 'cv_stratified': False}</properties>
+	</node_properties>
+	<session_state><window_groups /></session_state>
+</scheme>

@@ -1,0 +1,8 @@
+{
+  "avertissement": "Experience volontairement invalide; ne jamais utiliser ce pipeline.",
+  "methode": "la cible log_prix est recopiee dans les variables explicatives",
+  "estimateur": "DecisionTreeRegressor(max_depth=2, random_state=42)",
+  "split": "train_test_split(test_size=0.25, random_state=42) identique avec/sans fuite",
+  "r2_test_avec_fuite": 0.8916631896697522,
+  "r2_test_modele_sans_fuite": 0.732240318802279
+}

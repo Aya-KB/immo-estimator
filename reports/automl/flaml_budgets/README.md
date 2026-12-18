@@ -1,0 +1,5 @@
+|   budget_seconde |   duree_reelle_s | estimateur   |   meilleur_r2_cv_log |   r2_test_dh |   mae_test_dh |   erreur_relative_mediane | source                                                       |
+|-----------------:|-----------------:|:-------------|---------------------:|-------------:|--------------:|--------------------------:|:-------------------------------------------------------------|
+|               10 |          10.0100 | rf           |               0.8934 |       0.8305 |   351634.9890 |                    0.1816 | jeu immobilier simulé; split de test conservé hors sélection |
+|               60 |          61.2700 | rf           |               0.9434 |       0.9286 |   234295.3179 |                    0.1319 | jeu immobilier simulé; split de test conservé hors sélection |
+|              120 |         121.0000 | rf           |               0.9452 |       0.9289 |   233881.4609 |                    0.1309 | jeu immobilier simulé; split de test conservé hors sélection |

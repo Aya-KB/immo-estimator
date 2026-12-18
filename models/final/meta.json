@@ -1,0 +1,12 @@
+{
+  "version_registre": 9,
+  "algorithme": "boosting_monotone",
+  "r2_dh": 0.9639550797040171,
+  "r2_log": 0.9727371089429502,
+  "mae_dh": 172850.0362565192,
+  "erreur_relative_mediane": 0.09495256389903847,
+  "marge_p80": 0.17986079422432874,
+  "lignes_entrainement": 2000,
+  "methode_evaluation": "validation croisee 5 plis, calcul pre-entrainement final",
+  "run_id": "ed63f20d925d4dd29b82786568ca5e2e"
+}

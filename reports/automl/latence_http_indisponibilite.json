@@ -1,0 +1,19 @@
+{
+  "methode": "HTTP POST dataframe_split compatible serving MLflow; échauffement exclu",
+  "source_donnees": "jeu immobilier simulé",
+  "resultats": {
+    "service_arrete": {
+      "url": "http://127.0.0.1:19999/invocations",
+      "requêtes": 3,
+      "réussies": 0,
+      "erreurs": 3,
+      "latence_mediane_ms": null,
+      "latence_p95_ms": null,
+      "exemples_erreurs": [
+        "<urlopen error [WinError 10061] Aucune connexion n’a pu être établie car l’ordinateur cible l’a expressément refusée>",
+        "<urlopen error [WinError 10061] Aucune connexion n’a pu être établie car l’ordinateur cible l’a expressément refusée>",
+        "<urlopen error [WinError 10061] Aucune connexion n’a pu être établie car l’ordinateur cible l’a expressément refusée>"
+      ]
+    }
+  }
+}

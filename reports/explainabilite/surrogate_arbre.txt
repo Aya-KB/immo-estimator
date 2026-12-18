@@ -1,0 +1,46 @@
+|--- surface <= 122.50
+|   |--- surface <= 58.50
+|   |   |--- surface <= 29.50
+|   |   |   |--- score_quartier <= 7.50
+|   |   |   |   |--- value: [12.30]
+|   |   |   |--- score_quartier >  7.50
+|   |   |   |   |--- value: [12.74]
+|   |   |--- surface >  29.50
+|   |   |   |--- score_quartier <= 7.50
+|   |   |   |   |--- value: [12.79]
+|   |   |   |--- score_quartier >  7.50
+|   |   |   |   |--- value: [13.18]
+|   |--- surface >  58.50
+|   |   |--- surface <= 86.50
+|   |   |   |--- ville_Casablanca <= 0.50
+|   |   |   |   |--- value: [13.30]
+|   |   |   |--- ville_Casablanca >  0.50
+|   |   |   |   |--- value: [13.69]
+|   |   |--- surface >  86.50
+|   |   |   |--- ville_Casablanca <= 0.50
+|   |   |   |   |--- value: [13.65]
+|   |   |   |--- ville_Casablanca >  0.50
+|   |   |   |   |--- value: [14.00]
+|--- surface >  122.50
+|   |--- type_villa <= 0.50
+|   |   |--- surface <= 205.50
+|   |   |   |--- score_quartier <= 6.50
+|   |   |   |   |--- value: [13.88]
+|   |   |   |--- score_quartier >  6.50
+|   |   |   |   |--- value: [14.25]
+|   |   |--- surface >  205.50
+|   |   |   |--- age <= 10.50
+|   |   |   |   |--- value: [14.73]
+|   |   |   |--- age >  10.50
+|   |   |   |   |--- value: [14.34]
+|   |--- type_villa >  0.50
+|   |   |--- surface <= 410.00
+|   |   |   |--- surface <= 279.50
+|   |   |   |   |--- value: [14.81]
+|   |   |   |--- surface >  279.50
+|   |   |   |   |--- value: [15.17]
+|   |   |--- surface >  410.00
+|   |   |   |--- score_quartier <= 7.50
+|   |   |   |   |--- value: [15.47]
+|   |   |   |--- score_quartier >  7.50
+|   |   |   |   |--- value: [15.84]

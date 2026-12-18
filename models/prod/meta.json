@@ -1,0 +1,10 @@
+{
+  "version_registre": 9,
+  "algorithme": "boosting_monotone",
+  "r2_dh": 0.9639550797040171,
+  "marge_p80": 0.17986079422432874,
+  "erreur_relative_mediane": 0.09495256389903847,
+  "lignes_entrainement": 2000,
+  "methode_evaluation": "validation_croisee_5_plis_avant_entrainement_final",
+  "exporte_le": "2026-12-12T02:49:19+00:00"
+}

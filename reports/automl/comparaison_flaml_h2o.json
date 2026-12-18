@@ -1,0 +1,39 @@
+{
+  "source_donnees": "immobilier simulé",
+  "lignes_train": 1500,
+  "lignes_test": 500,
+  "familles_limitees_aux_TP": true,
+  "flaml": {
+    "version": "2.8.0",
+    "origine": "TP5 FLAML",
+    "estimateur_retenu": "rf",
+    "meilleur_score_cv_r2_log": 0.9380530023653695,
+    "duree_s": 30.73,
+    "artefact_modele": "models/automl/flaml.pkl",
+    "taille_modele_octets": 3320280,
+    "r2_log": 0.9402005803254597,
+    "r2_dh": 0.9125954662302869,
+    "mae_dh": 252348.43880898476,
+    "erreur_relative_mediane": 0.1414227599144272,
+    "marge_p80": 0.262017618507915
+  },
+  "h2o": {
+    "version": "3.46.0.12",
+    "origine": "TP6 H2O",
+    "algorithmes_autorises": [
+      "GLM",
+      "DRF",
+      "GBM",
+      "DeepLearning"
+    ],
+    "modele_retenu": "GBM_2_AutoML_1_20261212_233815",
+    "modeles_entraines": 8,
+    "duree_s": 60.83,
+    "artefact_modele": "C:\\immo\\immo-estimator\\models\\automl\\h2o\\GBM_2_AutoML_1_20261212_233815",
+    "r2_log": 0.9680344969296993,
+    "r2_dh": 0.9668742821742449,
+    "mae_dh": 170816.34684703106,
+    "erreur_relative_mediane": 0.09675252647934085,
+    "marge_p80": 0.18898813696716235
+  }
+}
