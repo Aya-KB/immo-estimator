@@ -2,6 +2,9 @@ FROM python:3.11-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 OMP_NUM_THREADS=1
 WORKDIR /app
 # les bibliotheques d'abord : elles changent rarement
+# Tesseract (OCR des documents importes), francais et arabe
+RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-fra tesseract-ocr-ara \
+    && rm -rf /var/lib/apt/lists/*
 COPY requirements-api.txt .
 RUN pip install --no-cache-dir -r requirements-api.txt
 # utilisateur ordinaire et dossier de la base

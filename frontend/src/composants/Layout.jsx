@@ -6,11 +6,13 @@ import Logo from './Logo.jsx'
 import Skyline from './Skyline.jsx'
 import Icone from './Icone.jsx'
 import CopiloteFlottant from './CopiloteFlottant.jsx'
+import Cloche from './Cloche.jsx'
 
 // Navigation regroupee par intention de l'utilisateur
 const GROUPES = [
   { titre: null, liens: [['/', 'Tableau de bord', 'accueil']] },
-  { titre: 'Estimer', liens: [['/estimer', 'Estimer un bien', 'estimer'], ['/budget', 'Mon budget', 'budget'], ['/simulateurs', 'Simulateurs', 'simulateurs']] },
+  { titre: 'Mon projet d’achat', liens: [['/capacite', 'Capacité d’achat', 'budget'], ['/projets', 'Projets et planning', 'suivi'], ['/documents', 'Analyse de documents', 'document']] },
+  { titre: 'Estimer', liens: [['/estimer', 'Estimer un bien', 'estimer'], ['/budget', 'Que puis-je viser ?', 'marche'], ['/simulateurs', 'Simulateurs', 'simulateurs']] },
   { titre: 'Marché', liens: [['/marche', 'Repères par ville', 'marche']] },
   { titre: 'Mon espace', liens: [['/suivi', 'Suivi des estimations', 'suivi'], ['/bibliotheque', 'Bibliothèque', 'bibliotheque']] },
 ]
@@ -106,6 +108,7 @@ export default function Layout() {
                 <Icone nom="plus" taille={16} />Nouvelle estimation
               </Link>
             )}
+            <Cloche />
             <Link to="/profil" aria-label="Mon profil" className="grid h-9 w-9 place-items-center rounded-full bg-indigo-50 text-sm font-bold text-indigo-700 ring-2 ring-white hover:bg-indigo-100">{user.nom?.slice(0, 1)?.toUpperCase()}</Link>
           </div>
         </header>

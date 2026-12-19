@@ -3,9 +3,12 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { appel } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import { Embleme } from '../composants/Logo.jsx'
+import AnalyseProjet from '../composants/AnalyseProjet.jsx'
 import Icone from '../composants/Icone.jsx'
 
 const suggestions = [
+  'Je dispose de 900 000 DH, je souhaite acheter un appartement à Rabat pour y habiter avec ma famille.',
+  'J’ai un apport de 200 000 DH et je gagne 18 000 DH par mois : que puis-je acheter à Casablanca ?',
   'Quels documents vérifier avant un achat ?',
   'Comment comparer deux offres de crédit ?',
   'Comment calculer un rendement locatif prudent ?',
@@ -115,7 +118,7 @@ export default function Assistant() {
       setConversationId(result.conversation_id)
       setMessages((current) => [
         ...current.slice(0, -1),
-        { role: 'assistant', contenu: result.reponse, sources: lireSources(result.sources) },
+        { role: 'assistant', contenu: result.reponse, sources: lireSources(result.sources), analyse: result.analyse },
       ])
       setHistory(await appel('/v1/assistant/conversations'))
     } catch (requestError) {
@@ -255,7 +258,7 @@ export default function Assistant() {
                 <Embleme taille={68} />
               </motion.div>
               <h2 className="mt-5 font-serif text-3xl font-bold text-slate-900 sm:text-4xl">Bonjour {user?.nom}, comment puis-je aider ?</h2>
-              <p className="mx-auto mt-3 max-w-xl text-slate-500">Achat, crédit, location, documents : posez votre question, je réponds à partir de guides immobiliers vérifiés et je cite mes sources.</p>
+              <p className="mx-auto mt-3 max-w-xl text-slate-500">Décrivez votre projet d’achat : j’analyse votre budget avec les calculateurs de l’application, je chiffre les frais, je signale les points difficiles et je propose un plan. Je réponds aussi à vos questions sur les démarches et les documents.</p>
               <div className="mt-8 grid gap-3 text-left sm:grid-cols-2">
                 {suggestions.map((suggestion, index) => (
                   <motion.button key={suggestion} type="button" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + index * 0.07 }}
@@ -283,6 +286,7 @@ export default function Assistant() {
                           {[0, 1, 2].map((d) => <motion.span key={d} className="h-2 w-2 rounded-full bg-indigo-400" animate={{ y: [0, -5, 0] }} transition={{ duration: 0.8, repeat: Infinity, delay: d * 0.15 }} />)}
                         </span>
                       ) : <p className="whitespace-pre-wrap">{message.contenu}</p>}
+                      {message.analyse && <AnalyseProjet analyse={message.analyse} />}
                       {!!message.sources?.length && (
                         <div className="mt-3 flex flex-wrap gap-1.5 border-t border-slate-100 pt-3">
                           {message.sources.map((src) => <span key={src} className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-1 text-[11px] font-medium text-indigo-800"><Icone nom="document" taille={12} />{src}</span>)}

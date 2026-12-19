@@ -20,13 +20,15 @@ import joblib
 import jwt
 import numpy as np
 import pandas as pd
-from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.commun import TYPES, VILLES, construire
 from api.exports import vers_csv, vers_xlsx
+from api import assistant_achat, calculs, documents as docs_immo, planificateur
+from api.coherence import verifier_coherence
 
 
 def charger_env_local():
@@ -62,7 +64,7 @@ BASE_DOCS = Path(__file__).resolve().parent.parent / "docs" / "assistant"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 journal = logging.getLogger("immo-api")   # jamais d'e-mail, de mot de passe ni de jeton
 
-VERSION_API = "2.7"
+VERSION_API = "2.8"
 HOTE = socket.gethostname()
 app = FastAPI(title="ImmoEstimator API", version=VERSION_API)
 app.add_middleware(CORSMiddleware, allow_origins=ORIGINES, allow_credentials=False,
@@ -150,11 +152,33 @@ def init_db():
                 details TEXT NOT NULL DEFAULT '', ip TEXT NOT NULL DEFAULT '',
                 succes INTEGER NOT NULL DEFAULT 1);
             CREATE INDEX IF NOT EXISTS idx_audit_date ON audit(cree_le);
+            CREATE TABLE IF NOT EXISTS projets(
+                id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, nom TEXT NOT NULL,
+                criteres TEXT NOT NULL, etapes_faites TEXT NOT NULL DEFAULT '[]', date_cible TEXT,
+                cree_le TEXT NOT NULL, modifie_le TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS simulations(
+                id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, type TEXT NOT NULL,
+                titre TEXT NOT NULL, entrees TEXT NOT NULL, resultat TEXT NOT NULL, cree_le TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS comparaisons(
+                id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, ids TEXT NOT NULL,
+                titre TEXT NOT NULL, cree_le TEXT NOT NULL, UNIQUE(user_id, ids));
+            CREATE TABLE IF NOT EXISTS rapports(
+                id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, type TEXT NOT NULL,
+                titre TEXT NOT NULL, lien TEXT NOT NULL DEFAULT '', cree_le TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS documents_analyses(
+                id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, nom TEXT NOT NULL,
+                type_doc TEXT NOT NULL, methode TEXT NOT NULL, analyse TEXT NOT NULL, cree_le TEXT NOT NULL);
+            CREATE INDEX IF NOT EXISTS idx_projets_user ON projets(user_id);
+            CREATE INDEX IF NOT EXISTS idx_simulations_user ON simulations(user_id);
         """)
         colonnes = {r["name"] for r in con.execute("PRAGMA table_info(assistant_conversations)")}
         for col in ("epinglee", "favori"):            # migration sans perte des conversations
             if col not in colonnes:
                 con.execute(f"ALTER TABLE assistant_conversations ADD COLUMN {col} INTEGER NOT NULL DEFAULT 0")
+        if "projet" not in colonnes:
+            con.execute("ALTER TABLE assistant_conversations ADD COLUMN projet TEXT NOT NULL DEFAULT ''")
+        if "donnees" not in {r["name"] for r in con.execute("PRAGMA table_info(assistant_messages)")}:
+            con.execute("ALTER TABLE assistant_messages ADD COLUMN donnees TEXT NOT NULL DEFAULT ''")
         email, mdp = os.getenv("ADMIN_EMAIL"), os.getenv("ADMIN_PASSWORD")
         if email and mdp and con.execute("SELECT 1 FROM users WHERE email=?",
                                          (email.lower(),)).fetchone() is None:
@@ -300,6 +324,7 @@ class Estimation(BaseModel):
     version_modele: str
     prix_m2: Optional[int] = None
     fiabilite: Optional[dict] = None
+    coherence: list = []
 
 
 class Modif(BaseModel):
@@ -381,10 +406,11 @@ def rechercher_documents(question, limite=4):
     return [{"document": n, "titre": titre_guide(n), "extrait": p} for _, n, p in extraits[:limite]]
 
 
-CAPACITES = ("• estimer un bien et expliquer son prix,\n"
+CAPACITES = ("• analyser votre projet d'achat : décrivez-le (« J'ai 900 000 DH, je veux un appartement à Rabat "
+             "pour ma famille ») et je calcule budget, frais, surface accessible, alertes et plan d'achat,\n"
+             "• estimer un bien et expliquer son prix,\n"
              "• vous guider pour un achat (documents, étapes, titre foncier),\n"
-             "• vous aider sur le crédit immobilier et la capacité d'emprunt,\n"
-             "• calculer un rendement locatif prudent.")
+             "• vous aider sur le crédit immobilier et la capacité d'emprunt.")
 
 
 def _sans_accents(t):
@@ -724,15 +750,26 @@ def discuter_assistant(q: QuestionAssistant, req: Request, u=Depends(utilisateur
     sources = rechercher_documents(q.message)
     if q.conversation_id is not None:
         with db() as con:
-            conv = con.execute("SELECT id FROM assistant_conversations WHERE id=? AND user_id=?",
+            conv = con.execute("SELECT id, projet FROM assistant_conversations WHERE id=? AND user_id=?",
                                (q.conversation_id, u["id"])).fetchone()
         if conv is None:
             raise HTTPException(404, "conversation introuvable")
         conv_id = q.conversation_id
+        projet_en_cours = json.loads(conv["projet"]) if conv["projet"] else None
     else:
+        projet_en_cours = None
+    analyse = None
+    if assistant_achat.ressemble_a_un_projet(q.message, projet_en_cours):
+        projet = assistant_achat.fusionner(projet_en_cours, assistant_achat.extraire_projet(q.message))
+        analyse = assistant_achat.analyser(projet, predire_biens, domaine)
+    if q.conversation_id is None:
+        titre = q.message[:80]
+        if analyse:
+            v = analyse["projet"]
+            titre = "Projet : " + (v.get("type_bien") or "logement") + (" à " + v["ville"] if v.get("ville") else "")
         with db() as con:
             cur = con.execute("INSERT INTO assistant_conversations(user_id,titre,cree_le,modifie_le) VALUES(?,?,?,?)",
-                (u["id"], q.message[:80], maintenant(), maintenant()))
+                (u["id"], titre, maintenant(), maintenant()))
             conv_id = cur.lastrowid
     system = ("Tu es ImmoAI, assistant spécialisé exclusivement dans l'immobilier au Maroc. "
         "Réponds en français, simplement. Utilise uniquement les extraits documentaires fournis. "
@@ -743,7 +780,12 @@ def discuter_assistant(q: QuestionAssistant, req: Request, u=Depends(utilisateur
         "références entre crochets dans ta réponse : les sources sont affichées séparément à la fin.")
     mode = "guides_locaux"
     courant = reponse_conversation(q.message, u.get("nom")) if not sources else None
-    if courant:
+    if analyse:
+        answer, mode, sources = assistant_achat.rediger(analyse), "assistant_achat", []
+        with db() as con:
+            con.execute("UPDATE assistant_conversations SET projet=? WHERE id=? AND user_id=?",
+                        (json.dumps(analyse["projet"], ensure_ascii=False), conv_id, u["id"]))
+    elif courant:
         answer, mode = courant, "conversation"
     elif not sources:
         answer = HORS_SUJET
@@ -762,12 +804,13 @@ def discuter_assistant(q: QuestionAssistant, req: Request, u=Depends(utilisateur
     with db() as con:
         con.execute("INSERT INTO assistant_messages(conversation_id,user_id,role,contenu,sources,cree_le) VALUES(?,?,?,?,?,?)",
                     (conv_id,u["id"],"user",q.message,"[]",maintenant()))
-        con.execute("INSERT INTO assistant_messages(conversation_id,user_id,role,contenu,sources,cree_le) VALUES(?,?,?,?,?,?)",
-                    (conv_id,u["id"],"assistant",answer,json.dumps(sources,ensure_ascii=False),maintenant()))
+        con.execute("INSERT INTO assistant_messages(conversation_id,user_id,role,contenu,sources,donnees,cree_le) VALUES(?,?,?,?,?,?,?)",
+                    (conv_id,u["id"],"assistant",answer,json.dumps(sources,ensure_ascii=False),
+                     json.dumps(analyse,ensure_ascii=False) if analyse else "",maintenant()))
         con.execute("UPDATE assistant_conversations SET modifie_le=? WHERE id=? AND user_id=?",
                     (maintenant(),conv_id,u["id"]))
     return {"conversation_id":conv_id,"reponse":answer,
-            "sources":list(dict.fromkeys(s["titre"] for s in sources)),"mode":mode}
+            "sources":list(dict.fromkeys(s["titre"] for s in sources)),"mode":mode,"analyse":analyse}
 
 
 @app.get("/v1/assistant/conversations")
@@ -783,11 +826,12 @@ def lire_conversation_assistant(conversation_id:int,u=Depends(utilisateur)):
     with db() as con:
         conv=con.execute("SELECT id FROM assistant_conversations WHERE id=? AND user_id=?",(conversation_id,u["id"])).fetchone()
         if not conv: raise HTTPException(404,"conversation introuvable")
-        rows=con.execute("SELECT role,contenu,sources,cree_le FROM assistant_messages WHERE conversation_id=? AND user_id=? ORDER BY id",(conversation_id,u["id"])).fetchall()
+        rows=con.execute("SELECT role,contenu,sources,donnees,cree_le FROM assistant_messages WHERE conversation_id=? AND user_id=? ORDER BY id",(conversation_id,u["id"])).fetchall()
     def titres(brut):                               # titres lisibles, sans doublon
         return list(dict.fromkeys(x.get("titre") or titre_guide(x.get("document", "")) if isinstance(x, dict) else x
                                   for x in json.loads(brut)))
-    return [{"role":r["role"],"contenu":r["contenu"],"sources":titres(r["sources"]),"cree_le":r["cree_le"]} for r in rows]
+    return [{"role":r["role"],"contenu":r["contenu"],"sources":titres(r["sources"]),"cree_le":r["cree_le"],
+             "analyse":json.loads(r["donnees"]) if r["donnees"] else None} for r in rows]
 
 
 # ---------- estimation et historique (utilisateur connecte) ----------
@@ -810,7 +854,7 @@ def estimer(b: Bien, u=Depends(utilisateur)):
     journal.info("estimation id=%s user_id=%s modele=%s", eid, u["id"], MODELE["version"])
     return Estimation(id=eid, prix=p, bas=bas, haut=haut, marge=round(marge, 4),
                       version_modele=MODELE["version"], prix_m2=int(round(p / b.surface)),
-                      fiabilite=evaluer_fiabilite(d))
+                      fiabilite=evaluer_fiabilite(d), coherence=verifier_coherence(d, domaine()))
 
 
 def construire_pdf(lignes):
@@ -926,6 +970,8 @@ def rapport_estimation(eid: int, u=Depends(utilisateur)):
     if estimation is None:
         raise HTTPException(404, "estimation introuvable")
     entrees = json.loads(estimation["entrees"])
+    noter_rapport(u["id"], "pdf", f"Rapport PDF · {estimation['type_bien']} à {estimation['ville']}",
+                  f"/v1/reports/estimations/{eid}.pdf")
     return Response(construire_pdf_rapport(estimation, entrees), media_type="application/pdf",
                     headers={"Content-Disposition":
                              f'attachment; filename="immoai-estimation-{eid}.pdf"',
@@ -956,6 +1002,12 @@ def comparer(ids: str = Query(..., description="ex : 3,5,8"), u=Depends(utilisat
     if len(rows) != len(set(liste)):
         raise HTTPException(404, "estimation introuvable")
     items = [ligne(r) for r in sorted(rows, key=lambda r: liste.index(r["id"]))]
+    cle = ",".join(str(i) for i in sorted(set(liste)))
+    titre = " / ".join(f"{it['type_bien']} {it['ville']}" for it in items)[:150]
+    with db() as con:
+        con.execute("INSERT INTO comparaisons(user_id,ids,titre,cree_le) VALUES(?,?,?,?) "
+                    "ON CONFLICT(user_id,ids) DO UPDATE SET cree_le=excluded.cree_le",
+                    (u["id"], cle, titre, maintenant()))
     base = items[0]["prix"]
     for it in items:
         it["ecart_vs_premier_pct"] = round(100 * (it["prix"] - base) / base, 1)
@@ -1387,7 +1439,9 @@ def a_propos_assistant(u=Depends(utilisateur)):
                        "vérifiés et affiche ses sources à la fin de chaque réponse.",
         "moteur": f"Modèle de langage ({GROQ_MODEL}) guidé par les documents" if externe
                   else "Recherche dans les guides locaux, sans modèle externe",
-        "capacites": ["Expliquer les étapes et documents d'un achat immobilier au Maroc",
+        "capacites": ["Analyser un projet d'achat décrit en langage courant avec les calculateurs de l'application "
+                      "(budget, frais, surface accessible, alertes, plan d'achat)",
+                      "Expliquer les étapes et documents d'un achat immobilier au Maroc",
                       "Aider à préparer un budget et comparer un crédit",
                       "Calculer prudemment un rendement locatif",
                       "Répondre aux échanges courants (salutations, aide)"],
@@ -1443,6 +1497,8 @@ def exporter_historique(req: Request, format: Literal["csv", "xlsx"] = "xlsx", u
     with db() as con:
         rows = con.execute("SELECT * FROM estimations WHERE user_id=? ORDER BY id DESC", (u["id"],)).fetchall()
     auditer("export_historique", u["id"], u["id"], f"{len(rows)} estimation(s) · {format}", req)
+    noter_rapport(u["id"], format, f"Export {format.upper()} de {len(rows)} estimation(s)",
+                  f"/v1/history/export?format={format}")
     return _fichier(COLONNES_ESTIMATIONS, [_ligne_export(r) for r in rows], format,
                     "immoai-mes-estimations", "Mes estimations")
 
@@ -1517,3 +1573,367 @@ def journal_audit(limite: int = Query(100, ge=1, le=1000), action: Optional[str]
             "alertes": [{"ip": r["ip"] or "inconnue", "refus": r["n"],
                          "message": f"{r['n']} connexions refusées en 24 h depuis cette adresse"}
                         for r in refus_ip]}
+
+
+# ---------- assistant personnel d'achat : capacite, simulations, projets, alertes, documents ----------
+def noter_rapport(uid, type_, titre, lien=""):
+    with db() as con:
+        con.execute("INSERT INTO rapports(user_id,type,titre,lien,cree_le) VALUES(?,?,?,?,?)",
+                    (uid, type_, titre, lien, maintenant()))
+
+
+def _enregistrer_simulation(uid, type_, titre, entrees, resultat):
+    with db() as con:
+        cur = con.execute("INSERT INTO simulations(user_id,type,titre,entrees,resultat,cree_le) VALUES(?,?,?,?,?,?)",
+                          (uid, type_, titre, json.dumps(entrees, ensure_ascii=False),
+                           json.dumps(resultat, ensure_ascii=False), maintenant()))
+        return cur.lastrowid
+
+
+def _f(n):
+    return f"{int(round(n)):,}".replace(",", " ")
+
+
+class DemandeCapacite(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    revenu: float = Field(ge=0, le=10_000_000)
+    charges: float = Field(0, ge=0, le=10_000_000)
+    apport: float = Field(0, ge=0, le=100_000_000)
+    annees: int = Field(20, ge=5, le=30)
+    taux: float = Field(4.5, ge=0, le=15)
+    prix_vise: Optional[float] = Field(None, ge=50_000, le=100_000_000)
+    enregistrer: bool = True
+
+
+@app.post("/v1/capacite")
+def capacite_achat(q: DemandeCapacite, u=Depends(utilisateur)):
+    """Diagnostic de capacite d'achat (repere indicatif, pas une offre de credit)."""
+    res = calculs.diagnostic_capacite(q.revenu, q.charges, q.apport, q.annees, q.taux, q.prix_vise)
+    if q.enregistrer:
+        titre = f"Capacité · budget {_f(res['prix_accessible'])} DH sur {q.annees} ans"
+        res["simulation_id"] = _enregistrer_simulation(u["id"], "capacite", titre, q.model_dump(), res)
+    return res
+
+
+class DemandeCout(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    prix: float = Field(ge=10_000, le=100_000_000)
+    emprunt: float = Field(0, ge=0, le=100_000_000)
+    taux: dict = {}
+    divers: Optional[float] = Field(None, ge=0, le=1_000_000)
+    enregistrer: bool = True
+
+
+@app.post("/v1/calculs/cout-achat")
+def cout_achat(q: DemandeCout, u=Depends(utilisateur)):
+    taux = {k: float(v) for k, v in q.taux.items() if k in calculs.TAUX_FRAIS and 0 <= float(v) <= 10}
+    frais = calculs.frais_achat(q.prix, min(q.emprunt, q.prix * 1.2), taux, q.divers)
+    res = {"prix": int(q.prix), "frais": frais, "cout_total": int(round(q.prix + frais["total"])),
+           "liquidites": int(round(max(0, q.prix + frais["total"] - q.emprunt)))}
+    if q.enregistrer:
+        res["simulation_id"] = _enregistrer_simulation(
+            u["id"], "cout", f"Coût d'achat · {_f(q.prix)} DH + {_f(frais['total'])} DH de frais", q.model_dump(), res)
+    return res
+
+
+class DemandeCredit(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    prix: float = Field(ge=10_000, le=100_000_000)
+    apport: float = Field(0, ge=0, le=100_000_000)
+    taux: float = Field(4.5, ge=0, le=15)
+    annees: int = Field(20, ge=1, le=40)
+    revenu: Optional[float] = Field(None, ge=0)
+    charges: float = Field(0, ge=0)
+    enregistrer: bool = True
+
+
+@app.post("/v1/calculs/credit")
+def simulation_credit(q: DemandeCredit, u=Depends(utilisateur)):
+    capital = max(0.0, q.prix - q.apport)
+    m = calculs.mensualite(capital, q.taux, q.annees)
+    res = {"capital": int(round(capital)), "mensualite": int(round(m)),
+           "total_rembourse": int(round(m * q.annees * 12)),
+           "interets": int(round(max(0, m * q.annees * 12 - capital))),
+           "endettement_pct": round(100 * (m + q.charges) / q.revenu, 1) if q.revenu else None}
+    if q.enregistrer:
+        res["simulation_id"] = _enregistrer_simulation(
+            u["id"], "credit", f"Crédit · {_f(capital)} DH sur {q.annees} ans → {_f(m)} DH/mois", q.model_dump(), res)
+    return res
+
+
+@app.get("/v1/simulations")
+def lister_simulations(type: Optional[Literal["capacite", "cout", "credit"]] = None, u=Depends(utilisateur)):
+    with db() as con:
+        rows = con.execute("SELECT * FROM simulations WHERE user_id=? AND (? IS NULL OR type=?) ORDER BY id DESC LIMIT 100",
+                           (u["id"], type, type)).fetchall()
+    return [{"id": r["id"], "type": r["type"], "titre": r["titre"], "date": r["cree_le"],
+             "entrees": json.loads(r["entrees"]), "resultat": json.loads(r["resultat"])} for r in rows]
+
+
+@app.delete("/v1/simulations/{sid}", status_code=204)
+def supprimer_simulation(sid: int, u=Depends(utilisateur)):
+    with db() as con:
+        if con.execute("DELETE FROM simulations WHERE id=? AND user_id=?", (sid, u["id"])).rowcount == 0:
+            raise HTTPException(404, "simulation introuvable")
+
+
+# --- projets immobiliers et planificateur ---
+CLES_PROJET = {"ville", "type_bien", "budget", "apport", "revenu", "charges", "surface", "chambres", "enfants",
+               "famille", "usage", "annees", "taux", "standing", "age", "parking"}
+
+
+class Projet(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    nom: str = Field(min_length=2, max_length=80)
+    criteres: dict
+    date_cible: Optional[str] = Field(None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+
+class ModifProjet(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    nom: Optional[str] = Field(None, min_length=2, max_length=80)
+    criteres: Optional[dict] = None
+    date_cible: Optional[str] = Field(None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    etapes_faites: Optional[list[str]] = None
+
+
+def _criteres_propres(c):
+    propres = {k: v for k, v in c.items() if k in CLES_PROJET and v not in (None, "")}
+    if "ville" in propres and propres["ville"] not in VILLES:
+        raise HTTPException(422, "ville inconnue")
+    if "type_bien" in propres and propres["type_bien"] not in TYPES:
+        raise HTTPException(422, "type de bien inconnu")
+    for k in ("budget", "apport", "revenu", "charges", "surface", "chambres", "enfants", "annees", "taux", "standing", "age"):
+        if k in propres:
+            try:
+                propres[k] = float(propres[k]) if k in ("taux",) else int(float(propres[k]))
+            except (TypeError, ValueError):
+                raise HTTPException(422, f"{k} doit être un nombre")
+            if propres[k] < 0:
+                raise HTTPException(422, f"{k} doit être positif")
+    return propres
+
+
+def _projet_detail(r):
+    from datetime import date as _date
+    criteres = json.loads(r["criteres"])
+    analyse = assistant_achat.analyser(criteres, predire_biens, domaine)
+    faites = json.loads(r["etapes_faites"])
+    prix_ref = analyse["budget"]["prix_max"]
+    if analyse["ville"] and prix_ref:
+        prix_ref = min(prix_ref, analyse["ville"]["prix_bien_cible"])
+    planning = None
+    if prix_ref:
+        apport = criteres.get("apport", criteres.get("budget", 0))
+        cible = _date.fromisoformat(r["date_cible"]) if r["date_cible"] else None
+        debut = _date.fromisoformat(r["cree_le"][:10])
+        planning = planificateur.planifier(prix_ref, apport, avec_credit=analyse["mode"] == "credit",
+                                           debut=debut, date_acte=cible, faites=faites)
+    return {"id": r["id"], "nom": r["nom"], "criteres": criteres, "date_cible": r["date_cible"],
+            "cree_le": r["cree_le"], "modifie_le": r["modifie_le"], "etapes_faites": faites,
+            "analyse": analyse, "planning": planning}
+
+
+@app.get("/v1/projets")
+def lister_projets(u=Depends(utilisateur)):
+    with db() as con:
+        rows = con.execute("SELECT * FROM projets WHERE user_id=? ORDER BY modifie_le DESC", (u["id"],)).fetchall()
+    out = []
+    for r in rows:
+        c = json.loads(r["criteres"])
+        out.append({"id": r["id"], "nom": r["nom"], "criteres": c, "date_cible": r["date_cible"],
+                    "modifie_le": r["modifie_le"], "nb_etapes_faites": len(json.loads(r["etapes_faites"]))})
+    return out
+
+
+@app.post("/v1/projets", status_code=201)
+def creer_projet(p: Projet, u=Depends(utilisateur)):
+    criteres = _criteres_propres(p.criteres)
+    if not (criteres.get("budget") or criteres.get("revenu")):
+        raise HTTPException(422, "indiquez au moins un budget ou un revenu")
+    with db() as con:
+        if con.execute("SELECT COUNT(*) n FROM projets WHERE user_id=?", (u["id"],)).fetchone()["n"] >= 20:
+            raise HTTPException(409, "20 projets au maximum")
+        cur = con.execute("INSERT INTO projets(user_id,nom,criteres,date_cible,cree_le,modifie_le) VALUES(?,?,?,?,?,?)",
+                          (u["id"], p.nom, json.dumps(criteres, ensure_ascii=False), p.date_cible,
+                           maintenant(), maintenant()))
+        r = con.execute("SELECT * FROM projets WHERE id=?", (cur.lastrowid,)).fetchone()
+    return _projet_detail(r)
+
+
+def _projet(pid, uid):
+    with db() as con:
+        r = con.execute("SELECT * FROM projets WHERE id=? AND user_id=?", (pid, uid)).fetchone()
+    if r is None:
+        raise HTTPException(404, "projet introuvable")
+    return r
+
+
+@app.get("/v1/projets/{pid}")
+def lire_projet(pid: int, u=Depends(utilisateur)):
+    return _projet_detail(_projet(pid, u["id"]))
+
+
+@app.patch("/v1/projets/{pid}")
+def modifier_projet(pid: int, m: ModifProjet, u=Depends(utilisateur)):
+    _projet(pid, u["id"])
+    champs = {}
+    if m.nom is not None:
+        champs["nom"] = m.nom
+    if m.criteres is not None:
+        champs["criteres"] = json.dumps(_criteres_propres(m.criteres), ensure_ascii=False)
+    if m.date_cible is not None:
+        champs["date_cible"] = m.date_cible
+    if m.etapes_faites is not None:
+        valides = {e[0] for e in planificateur.ETAPES}
+        champs["etapes_faites"] = json.dumps([e for e in dict.fromkeys(m.etapes_faites) if e in valides])
+    if not champs:
+        raise HTTPException(422, "aucune modification fournie")
+    champs["modifie_le"] = maintenant()
+    with db() as con:
+        con.execute(f"UPDATE projets SET {', '.join(k + '=?' for k in champs)} WHERE id=? AND user_id=?",
+                    (*champs.values(), pid, u["id"]))
+    return _projet_detail(_projet(pid, u["id"]))
+
+
+@app.delete("/v1/projets/{pid}", status_code=204)
+def supprimer_projet(pid: int, u=Depends(utilisateur)):
+    with db() as con:
+        if con.execute("DELETE FROM projets WHERE id=? AND user_id=?", (pid, u["id"])).rowcount == 0:
+            raise HTTPException(404, "projet introuvable")
+
+
+# --- alertes intelligentes ---
+@app.get("/v1/alertes")
+def alertes_intelligentes(u=Depends(utilisateur)):
+    alertes = []
+
+    def ajoute(cle, niveau, titre, message, lien):
+        alertes.append({"id": cle, "niveau": niveau, "titre": titre, "message": message, "lien": lien})
+
+    with db() as con:
+        projets = con.execute("SELECT * FROM projets WHERE user_id=? ORDER BY modifie_le DESC LIMIT 5", (u["id"],)).fetchall()
+        capa = con.execute("SELECT * FROM simulations WHERE user_id=? AND type='capacite' ORDER BY id DESC LIMIT 1",
+                           (u["id"],)).fetchone()
+        estims = con.execute("SELECT * FROM estimations WHERE user_id=? ORDER BY id DESC LIMIT 20", (u["id"],)).fetchall()
+        favoris = con.execute("SELECT e.* FROM estimations e JOIN favoris f ON f.estimation_id=e.id "
+                              "WHERE f.user_id=? AND e.user_id=?", (u["id"], u["id"])).fetchall()
+    budget_ref = None
+    for r in projets:
+        d = _projet_detail(r)
+        a, nom = d["analyse"], d["nom"]
+        if budget_ref is None and a["budget"]["prix_max"]:
+            budget_ref = (a["budget"]["prix_max"], nom)
+        if a["ville"] and a["ville"]["ecart"] is not None and a["ville"]["ecart"] < 0:
+            ajoute(f"projet-{r['id']}-budget", "danger", "Budget dépassé",
+                   f"« {nom} » : le bien visé est estimé {_f(-a['ville']['ecart'])} DH au-dessus de votre prix maximal.",
+                   f"/projets?id={r['id']}")
+        for al in (d["planning"] or {}).get("alertes", []):
+            ajoute(f"projet-{r['id']}-{al['titre']}", al["niveau"], al["titre"], f"« {nom} » : {al['message']}",
+                   f"/projets?id={r['id']}")
+    if capa:
+        res = json.loads(capa["resultat"])
+        sc = res.get("scenario")
+        if sc and sc["endettement_pct"] > calculs.SEUIL_ENDETTEMENT:
+            ajoute(f"capa-{capa['id']}", "danger", "Taux d'endettement élevé",
+                   f"Votre dernier diagnostic donne {str(sc['endettement_pct']).replace('.', ',')} % d'endettement, "
+                   "au-delà du repère de 40 %.", "/capacite")
+        elif sc and sc["endettement_pct"] > calculs.SEUIL_VIGILANCE:
+            ajoute(f"capa-{capa['id']}", "attention", "Endettement à surveiller",
+                   f"Votre dernier diagnostic donne {str(sc['endettement_pct']).replace('.', ',')} % d'endettement.",
+                   "/capacite")
+        if budget_ref is None:
+            budget_ref = (res["prix_accessible"], "votre diagnostic")
+    dom = domaine()
+    for e in estims:
+        pb = verifier_coherence(json.loads(e["entrees"]), dom)
+        graves = [x for x in pb if x["niveau"] in ("danger", "attention")]
+        if graves:
+            ajoute(f"estim-{e['id']}", "attention", "Caractéristiques incohérentes",
+                   f"Estimation n° {e['id']} ({e['type_bien']} à {e['ville']}) : {graves[0]['message']}", "/suivi")
+    if budget_ref:
+        for e in favoris:
+            if e["prix"] > budget_ref[0] * 1.02:
+                ajoute(f"fav-{e['id']}", "attention", "Favori hors budget",
+                       f"{e['type_bien'].capitalize()} à {e['ville']} ({_f(e['prix'])} DH) dépasse le prix maximal "
+                       f"de {budget_ref[1]} ({_f(budget_ref[0])} DH).", "/suivi")
+    ordre = {"danger": 0, "attention": 1, "info": 2}
+    alertes.sort(key=lambda a: ordre.get(a["niveau"], 3))
+    return {"alertes": alertes[:30], "total": len(alertes)}
+
+
+# --- mon espace ---
+@app.get("/v1/espace")
+def mon_espace(u=Depends(utilisateur)):
+    with db() as con:
+        q = lambda sql: con.execute(sql, (u["id"],)).fetchall()
+        estims = q("SELECT * FROM estimations WHERE user_id=? ORDER BY id DESC LIMIT 5")
+        projets = q("SELECT * FROM projets WHERE user_id=? ORDER BY modifie_le DESC LIMIT 5")
+        favoris = q("SELECT e.* FROM estimations e JOIN favoris f ON f.estimation_id=e.id WHERE f.user_id=? ORDER BY f.id DESC LIMIT 5")
+        sims = q("SELECT * FROM simulations WHERE user_id=? ORDER BY id DESC LIMIT 6")
+        comps = q("SELECT * FROM comparaisons WHERE user_id=? ORDER BY cree_le DESC LIMIT 5")
+        rapps = q("SELECT * FROM rapports WHERE user_id=? ORDER BY id DESC LIMIT 6")
+        docs_ = q("SELECT id,nom,type_doc,cree_le FROM documents_analyses WHERE user_id=? ORDER BY id DESC LIMIT 5")
+        compte = {t: con.execute(f"SELECT COUNT(*) n FROM {t} WHERE user_id=?", (u["id"],)).fetchone()["n"]
+                  for t in ("estimations", "projets", "favoris", "simulations", "comparaisons", "rapports",
+                            "documents_analyses")}
+    budget = None
+    capa = next((s for s in sims if s["type"] == "capacite"), None)
+    if capa:
+        r = json.loads(capa["resultat"])
+        budget = {"source": "diagnostic de capacité", "prix_accessible": r["prix_accessible"],
+                  "budget_total": r["budget_total"], "mensualite_max": r["mensualite_max"], "date": capa["cree_le"]}
+    elif projets:
+        c = json.loads(projets[0]["criteres"])
+        if c.get("budget"):
+            budget = {"source": f"projet « {projets[0]['nom']} »", "budget_total": c["budget"],
+                      "prix_accessible": int(round(calculs.prix_max_comptant(c["budget"]), -3)), "date": projets[0]["modifie_le"]}
+    return {"compteurs": compte, "budget": budget,
+            "estimations": [ligne(r) for r in estims], "favoris": [ligne(r) for r in favoris],
+            "projets": [{"id": r["id"], "nom": r["nom"], "criteres": json.loads(r["criteres"]), "modifie_le": r["modifie_le"]}
+                        for r in projets],
+            "simulations": [{"id": r["id"], "type": r["type"], "titre": r["titre"], "date": r["cree_le"]} for r in sims],
+            "comparaisons": [{"id": r["id"], "ids": r["ids"], "titre": r["titre"], "date": r["cree_le"]} for r in comps],
+            "rapports": [{"id": r["id"], "type": r["type"], "titre": r["titre"], "lien": r["lien"], "date": r["cree_le"]}
+                         for r in rapps],
+            "documents": [dict(r) for r in docs_]}
+
+
+# --- analyse de documents (OCR) ---
+@app.get("/v1/documents/statut")
+def statut_documents(u=Depends(utilisateur)):
+    return {"ocr_images": docs_immo.ocr_disponible(), "formats": ["PDF", "JPG", "PNG"], "taille_max_mo": 10}
+
+
+@app.post("/v1/documents", status_code=201)
+async def analyser_document(fichier: UploadFile = File(...), u=Depends(utilisateur)):
+    limiter("doc:%s" % u["id"], 10)
+    donnees = await fichier.read(docs_immo.TAILLE_MAX + 1)
+    nom = (fichier.filename or "document")[-120:]
+    try:
+        texte, methode, pages = docs_immo.extraire_texte(nom, donnees)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    if len(texte.strip()) < 30:
+        raise HTTPException(422, "aucun texte lisible n'a été trouvé dans ce document")
+    analyse = docs_immo.analyser_texte(texte)
+    analyse.update({"methode": methode, "pages": pages, "nom": nom})
+    with db() as con:
+        cur = con.execute("INSERT INTO documents_analyses(user_id,nom,type_doc,methode,analyse,cree_le) VALUES(?,?,?,?,?,?)",
+                          (u["id"], nom, analyse["type"], methode, json.dumps(analyse, ensure_ascii=False), maintenant()))
+    journal.info("document analyse user_id=%s type=%s", u["id"], analyse["type"])
+    return {"id": cur.lastrowid, **analyse}
+
+
+@app.get("/v1/documents")
+def lister_documents(u=Depends(utilisateur)):
+    with db() as con:
+        rows = con.execute("SELECT * FROM documents_analyses WHERE user_id=? ORDER BY id DESC LIMIT 50", (u["id"],)).fetchall()
+    return [{"id": r["id"], "cree_le": r["cree_le"], **json.loads(r["analyse"])} for r in rows]
+
+
+@app.delete("/v1/documents/{did}", status_code=204)
+def supprimer_document(did: int, u=Depends(utilisateur)):
+    with db() as con:
+        if con.execute("DELETE FROM documents_analyses WHERE id=? AND user_id=?", (did, u["id"])).rowcount == 0:
+            raise HTTPException(404, "document introuvable")

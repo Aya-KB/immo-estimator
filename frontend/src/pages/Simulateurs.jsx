@@ -56,6 +56,11 @@ export default function Simulateurs() {
     try { setScenario({ ...(await appel('/v1/estimate/explanation', { methode: 'POST', corps: d })), surface: d.surface }) }
     catch (x) { setErreur(x.message) } finally { setCharge(false) }
   }
+  const [noteCredit, setNoteCredit] = useState('')
+  async function enregistrerCredit() {
+    try { await appel('/v1/calculs/credit', { methode: 'POST', corps: { prix: Number(prix), apport: Number(apport), taux: Number(taux), annees: Number(annees), revenu: Number(revenu) || null, charges: Number(autres) || 0 } }); setNoteCredit('Simulation enregistrée dans votre espace.') }
+    catch (e) { setNoteCredit(e.message) }
+  }
   const borne = (fn, min, max) => (e) => fn(Math.max(min, Math.min(max ?? Infinity, Number(e.target.value))))
 
   return <div className="space-y-7">
@@ -106,6 +111,7 @@ export default function Simulateurs() {
                 <p className="mt-2 text-xs text-slate-500">{endettement <= 40 ? 'Dans le repère usuel de 40 %.' : 'Au-delà du repère usuel de 40 % : projet à revoir avec une banque.'}</p>
               </div>
             </Carte>
+            <div className="flex items-center gap-3"><button type="button" onClick={enregistrerCredit} className="rounded-xl bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-800">Enregistrer cette simulation</button>{noteCredit && <span className="text-xs text-slate-500">{noteCredit}</span>}</div>
             <p className="text-xs leading-5 text-slate-400">Simulation à taux fixe, hors assurance et frais bancaires. Une banque doit confirmer les conditions réelles.</p>
           </div>
         </>}

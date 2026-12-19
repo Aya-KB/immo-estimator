@@ -1,5 +1,7 @@
 // Jeu d'icones vectorielles coherent (trait 1.8, coins arrondis).
 const TRACES = {
+  cloche: 'M6 9a6 6 0 1 1 12 0c0 6 2.5 8 2.5 8h-17S6 15 6 9M10 20.5a2.2 2.2 0 0 0 4 0',
+  calendrier: 'M4 6h16v14H4zM4 10h16M8 3v4m8-4v4',
   accueil: 'M3 11.5 12 4l9 7.5M5.5 10v9.5h5v-6h3v6h5V10',
   estimer: 'M4 20h16M6 16V9m4 7V5m4 11v-5m4 5V8',
   budget: 'M3 7h18v12H3zM3 11h18M7 15h3',

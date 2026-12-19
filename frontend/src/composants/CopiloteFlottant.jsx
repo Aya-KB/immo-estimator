@@ -4,12 +4,13 @@ import { Link } from 'react-router-dom'
 import { appel } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import { Embleme } from './Logo.jsx'
+import AnalyseProjet from './AnalyseProjet.jsx'
 import Icone from './Icone.jsx'
 
 // Copilote accessible depuis toutes les pages : bulle flottante + panneau de discussion.
 // La conversation en cours est conservee pendant la session (sessionStorage).
 const CLE = 'immo_copilote_conversation'
-const SUGGESTIONS = ['Bonjour, que peux-tu faire ?', 'Quels documents vérifier avant un achat ?', 'Comment calculer un rendement locatif prudent ?']
+const SUGGESTIONS = ['J’ai 900 000 DH, je veux un appartement à Rabat pour ma famille', 'Bonjour, que peux-tu faire ?', 'Quels documents vérifier avant un achat ?', 'Comment calculer un rendement locatif prudent ?']
 
 function lireSources(v) {
   let s = v
@@ -56,7 +57,7 @@ export default function CopiloteFlottant() {
     try {
       const r = await appel('/v1/assistant/chat', { methode: 'POST', corps: { message: question, conversation_id: conversationId } })
       setConversationId(r.conversation_id); sessionStorage.setItem(CLE, String(r.conversation_id))
-      setMessages((m) => [...m.slice(0, -1), { role: 'assistant', contenu: r.reponse, sources: lireSources(r.sources) }])
+      setMessages((m) => [...m.slice(0, -1), { role: 'assistant', contenu: r.reponse, sources: lireSources(r.sources), analyse: r.analyse }])
     } catch (e) {
       setMessages((m) => m.slice(0, -2)); setBrouillon(question); setErreur(e.message)
     } finally { setOccupe(false) }
@@ -88,7 +89,7 @@ export default function CopiloteFlottant() {
             {!messages.length && (
               <div className="pt-4 text-center">
                 <p className="font-serif text-xl font-bold text-slate-900">Bonjour {user?.nom} 👋</p>
-                <p className="mx-auto mt-1.5 max-w-xs text-sm text-slate-500">Je réponds à vos questions sur l’achat, le crédit et la location au Maroc, sources à l’appui.</p>
+                <p className="mx-auto mt-1.5 max-w-xs text-sm text-slate-500">Décrivez votre projet d’achat : j’analyse votre budget avec les calculateurs, je signale les points difficiles et je propose un plan.</p>
                 <div className="mt-5 space-y-2">
                   {SUGGESTIONS.map((s, i) => (
                     <motion.button key={s} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + i * 0.06 }}
@@ -106,6 +107,7 @@ export default function CopiloteFlottant() {
                     {m.attente
                       ? <span className="flex gap-1 py-1.5">{[0, 1, 2].map((d) => <motion.span key={d} className="h-1.5 w-1.5 rounded-full bg-indigo-400" animate={{ y: [0, -4, 0] }} transition={{ duration: 0.8, repeat: Infinity, delay: d * 0.15 }} />)}</span>
                       : <p className="whitespace-pre-wrap">{m.contenu}</p>}
+                    {m.analyse && <AnalyseProjet analyse={m.analyse} compact />}
                     {!!m.sources?.length && <div className="mt-2 flex flex-wrap gap-1">{m.sources.map((s) => <span key={s} className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-medium text-indigo-800">{s}</span>)}</div>}
                   </div>
                 </motion.div>

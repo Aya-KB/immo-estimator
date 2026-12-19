@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
+import { appel } from '../api.js'
 
 const fmt = (n) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(Number.isFinite(n) ? n : 0)
 const champ = 'w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-slate-900 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-100'
@@ -26,6 +27,11 @@ export default function CoutAchat({ prixInitial = 1200000, apportInitial = 24000
   const [t, setT] = useState(TAUX_DEFAUT)
   const [divers, setDivers] = useState(2500)
   const maj = (k) => (v) => setT((x) => ({ ...x, [k]: v }))
+  const [note, setNote] = useState('')
+  async function enregistrer() {
+    try { await appel('/v1/calculs/cout-achat', { methode: 'POST', corps: { prix: Number(prix), emprunt: credit ? Number(emprunt) : 0, taux: t, divers: Number(divers) } }); setNote('Simulation enregistrée dans votre espace.') }
+    catch (e) { setNote(e.message) }
+  }
   const P = Math.max(0, Number(prix)), E = credit ? Math.min(Math.max(0, Number(emprunt)), P) : 0
 
   const postes = useMemo(() => {
@@ -100,6 +106,7 @@ export default function CoutAchat({ prixInitial = 1200000, apportInitial = 24000
         </div>
         {onFinancer && credit && <button type="button" onClick={() => onFinancer(P, P - E)} className="mt-5 w-full rounded-xl border border-indigo-200 bg-indigo-50 py-2.5 text-sm font-semibold text-indigo-800 transition hover:bg-indigo-100">Simuler le crédit de {fmt(E)} DH →</button>}
       </section>
+      <div className="flex items-center gap-3"><button type="button" onClick={enregistrer} className="rounded-xl bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-800">Enregistrer cette simulation</button>{note && <span className="text-xs text-slate-500">{note}</span>}</div>
       <p className="text-xs leading-5 text-slate-400">Taux usuels donnés comme point de départ et modifiables : ils varient selon le bien (neuf, ancien, logement social) et évoluent avec la loi de finances. Votre notaire vous remettra le décompte exact.</p>
     </div>
   </div>

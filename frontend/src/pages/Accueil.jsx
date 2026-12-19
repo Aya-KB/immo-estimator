@@ -5,6 +5,7 @@ import { appel, telechargerFichier } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import Skyline from '../composants/Skyline.jsx'
 import Icone from '../composants/Icone.jsx'
+import MonEspace from '../composants/MonEspace.jsx'
 
 const fmt = (n) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(n)
 
@@ -33,12 +34,7 @@ export default function Accueil() {
         </motion.div>
       </div>
     </motion.section>
-    <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[
-      ['Estimations', resume?.estimations, 'repères enregistrés', 'estimer', '/suivi'],
-      ['Favoris', resume?.favoris, 'biens mis de côté', 'bibliotheque', '/bibliotheque'],
-      ['Dossiers', resume?.dossiers, 'projets organisés', 'document', '/bibliotheque'],
-      ['Dernier repère', resume?.derniere_estimation ? fmt(resume.derniere_estimation.prix) + ' DH' : '—', resume?.derniere_estimation ? resume.derniere_estimation.type_bien + ' · ' + resume.derniere_estimation.ville : 'aucune estimation', 'suivi', '/estimer'],
-    ].map(([titre, valeur, sous, icone, lien], k) => <motion.div key={titre} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .1 + k * .07 }}><Link to={lien} className="group flex h-full items-start gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:border-indigo-200 hover:shadow-md"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-700 transition group-hover:bg-indigo-700 group-hover:text-white"><Icone nom={icone} taille={21} /></span><span className="min-w-0"><span className="block text-xs font-semibold uppercase tracking-wider text-slate-400">{titre}</span><span className="mt-1 block truncate text-2xl font-bold text-slate-900">{valeur ?? '…'}</span><span className="block truncate text-xs text-slate-500">{sous}</span></span></Link></motion.div>)}</section>
+    <MonEspace />
 
     <section className="grid gap-5 lg:grid-cols-[1.25fr_.75fr]">
       <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"><div><h2 className="font-serif text-2xl font-bold">Suivi de vos estimations</h2><p className="mt-1 text-sm text-slate-500">Historique des repères enregistrés, tous biens confondus.</p></div>{serie.length ? <div className="mt-4"><div className="flex justify-between text-xs text-slate-500"><span>{fmt(Math.min(...serie.map((x) => x.prix)))} DH</span><span>{fmt(Math.max(...serie.map((x) => x.prix)))} DH</span></div><svg viewBox="0 0 640 210" role="img" aria-label="Graphique des estimations enregistrées dans le temps" className="mt-2 h-52 w-full"><title>Historique des estimations enregistrées; les biens peuvent être différents</title><path d="M30 10 V180 H625" fill="none" stroke="#e2e8f0" strokeWidth="2" />{serie.length > 1 && <polyline points={serie.map((x, i) => { const min = Math.min(...serie.map((v) => v.prix)); const max = Math.max(...serie.map((v) => v.prix)); const px = 42 + i * (570 / (serie.length - 1)); const py = max === min ? 95 : 165 - ((x.prix - min) / (max - min)) * 130; return `${px},${py}` }).join(' ')} fill="none" stroke="#4f46e5" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />}{serie.map((x, i) => { const min = Math.min(...serie.map((v) => v.prix)); const max = Math.max(...serie.map((v) => v.prix)); const px = serie.length === 1 ? 330 : 42 + i * (570 / (serie.length - 1)); const py = max === min ? 95 : 165 - ((x.prix - min) / (max - min)) * 130; return <g key={x.id}><circle cx={px} cy={py} r="5" fill="#4f46e5"><title>{`${x.type_bien} · ${x.ville} · ${x.libelle} · ${fmt(x.prix)} DH`}</title></circle><text x={px} y="201" textAnchor="middle" fontSize="10" fill="#64748b">{x.libelle}</text></g> })}</svg></div> : <p className="mt-5 rounded-xl bg-slate-50 p-6 text-center text-sm text-slate-500">Vos estimations apparaîtront ici après votre première simulation.</p>}<p className="mt-2 text-xs text-slate-400">Les points peuvent concerner des biens différents; ce graphique ne représente pas l’évolution d’un même bien.</p></article>
