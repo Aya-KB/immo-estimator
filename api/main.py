@@ -27,7 +27,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from src.commun import TYPES, VILLES, construire
 from api.exports import vers_csv, vers_xlsx
-from api import assistant_achat, calculs, documents as docs_immo, planificateur
+from api import assistant_achat, calculs, documents as docs_immo, planificateur, suggestions as suivi
 from api.coherence import verifier_coherence
 
 
@@ -64,7 +64,7 @@ BASE_DOCS = Path(__file__).resolve().parent.parent / "docs" / "assistant"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 journal = logging.getLogger("immo-api")   # jamais d'e-mail, de mot de passe ni de jeton
 
-VERSION_API = "2.8"
+VERSION_API = "2.9"
 HOTE = socket.gethostname()
 app = FastAPI(title="ImmoEstimator API", version=VERSION_API)
 app.add_middleware(CORSMiddleware, allow_origins=ORIGINES, allow_credentials=False,
@@ -177,8 +177,11 @@ def init_db():
                 con.execute(f"ALTER TABLE assistant_conversations ADD COLUMN {col} INTEGER NOT NULL DEFAULT 0")
         if "projet" not in colonnes:
             con.execute("ALTER TABLE assistant_conversations ADD COLUMN projet TEXT NOT NULL DEFAULT ''")
-        if "donnees" not in {r["name"] for r in con.execute("PRAGMA table_info(assistant_messages)")}:
-            con.execute("ALTER TABLE assistant_messages ADD COLUMN donnees TEXT NOT NULL DEFAULT ''")
+        cols_msg = {r["name"] for r in con.execute("PRAGMA table_info(assistant_messages)")}
+        for col, defaut in (("donnees", "TEXT NOT NULL DEFAULT ''"), ("suggestions", "TEXT NOT NULL DEFAULT '[]'"),
+                            ("avis", "INTEGER NOT NULL DEFAULT 0")):
+            if col not in cols_msg:
+                con.execute(f"ALTER TABLE assistant_messages ADD COLUMN {col} {defaut}")
         email, mdp = os.getenv("ADMIN_EMAIL"), os.getenv("ADMIN_PASSWORD")
         if email and mdp and con.execute("SELECT 1 FROM users WHERE email=?",
                                          (email.lower(),)).fetchone() is None:
@@ -346,6 +349,7 @@ class QuestionAssistant(BaseModel):
     model_config = ConfigDict(extra="forbid")
     message: str = Field(min_length=2, max_length=2000)
     conversation_id: Optional[int] = None
+    remplacer_depuis: Optional[int] = None    # id d'un message utilisateur : modifier / regenerer a partir de lui
 
 
 class NomDossier(BaseModel):
@@ -756,7 +760,27 @@ def discuter_assistant(q: QuestionAssistant, req: Request, u=Depends(utilisateur
             raise HTTPException(404, "conversation introuvable")
         conv_id = q.conversation_id
         projet_en_cours = json.loads(conv["projet"]) if conv["projet"] else None
+        if q.remplacer_depuis is not None:
+            with db() as con:
+                cible = con.execute("SELECT id FROM assistant_messages WHERE id=? AND conversation_id=? AND user_id=? "
+                                    "AND role='user'", (q.remplacer_depuis, conv_id, u["id"])).fetchone()
+                if cible is None:
+                    raise HTTPException(404, "message introuvable")
+                con.execute("DELETE FROM assistant_messages WHERE conversation_id=? AND user_id=? AND id>=?",
+                            (conv_id, u["id"], q.remplacer_depuis))
+                # le projet memorise est reconstruit a partir des messages restants
+                restants = [r["contenu"] for r in con.execute(
+                    "SELECT contenu FROM assistant_messages WHERE conversation_id=? AND role='user' ORDER BY id", (conv_id,))]
+            projet_en_cours = None
+            for ancien in restants:
+                if assistant_achat.ressemble_a_un_projet(ancien, projet_en_cours):
+                    projet_en_cours = assistant_achat.fusionner(projet_en_cours, assistant_achat.extraire_projet(ancien))
+            with db() as con:
+                con.execute("UPDATE assistant_conversations SET projet=? WHERE id=?",
+                            (json.dumps(projet_en_cours, ensure_ascii=False) if projet_en_cours else "", conv_id))
     else:
+        if q.remplacer_depuis is not None:
+            raise HTTPException(422, "remplacer_depuis exige une conversation")
         projet_en_cours = None
     analyse = None
     if assistant_achat.ressemble_a_un_projet(q.message, projet_en_cours):
@@ -802,15 +826,23 @@ def discuter_assistant(q: QuestionAssistant, req: Request, u=Depends(utilisateur
     else:
         answer = reponse_documentaire_locale(sources)
     with db() as con:
-        con.execute("INSERT INTO assistant_messages(conversation_id,user_id,role,contenu,sources,cree_le) VALUES(?,?,?,?,?,?)",
-                    (conv_id,u["id"],"user",q.message,"[]",maintenant()))
-        con.execute("INSERT INTO assistant_messages(conversation_id,user_id,role,contenu,sources,donnees,cree_le) VALUES(?,?,?,?,?,?,?)",
+        deja = [r["contenu"] for r in con.execute(
+            "SELECT contenu FROM assistant_messages WHERE conversation_id=? AND user_id=? AND role='user'",
+            (conv_id, u["id"]))]
+    propositions = suivi.suggerer(q.message, answer, mode, analyse, rechercher_documents, deja + [q.message])
+    with db() as con:
+        question_id = con.execute("INSERT INTO assistant_messages(conversation_id,user_id,role,contenu,sources,cree_le) VALUES(?,?,?,?,?,?)",
+                    (conv_id,u["id"],"user",q.message,"[]",maintenant())).lastrowid
+        cur = con.execute("INSERT INTO assistant_messages(conversation_id,user_id,role,contenu,sources,donnees,suggestions,cree_le) VALUES(?,?,?,?,?,?,?,?)",
                     (conv_id,u["id"],"assistant",answer,json.dumps(sources,ensure_ascii=False),
-                     json.dumps(analyse,ensure_ascii=False) if analyse else "",maintenant()))
+                     json.dumps(analyse,ensure_ascii=False) if analyse else "",
+                     json.dumps(propositions,ensure_ascii=False),maintenant()))
+        message_id = cur.lastrowid
         con.execute("UPDATE assistant_conversations SET modifie_le=? WHERE id=? AND user_id=?",
                     (maintenant(),conv_id,u["id"]))
     return {"conversation_id":conv_id,"reponse":answer,
-            "sources":list(dict.fromkeys(s["titre"] for s in sources)),"mode":mode,"analyse":analyse}
+            "sources":list(dict.fromkeys(s["titre"] for s in sources)),"mode":mode,"analyse":analyse,
+            "suggestions":propositions,"message_id":message_id,"question_id":question_id}
 
 
 @app.get("/v1/assistant/conversations")
@@ -826,12 +858,29 @@ def lire_conversation_assistant(conversation_id:int,u=Depends(utilisateur)):
     with db() as con:
         conv=con.execute("SELECT id FROM assistant_conversations WHERE id=? AND user_id=?",(conversation_id,u["id"])).fetchone()
         if not conv: raise HTTPException(404,"conversation introuvable")
-        rows=con.execute("SELECT role,contenu,sources,donnees,cree_le FROM assistant_messages WHERE conversation_id=? AND user_id=? ORDER BY id",(conversation_id,u["id"])).fetchall()
+        rows=con.execute("SELECT id,role,contenu,sources,donnees,suggestions,avis,cree_le FROM assistant_messages WHERE conversation_id=? AND user_id=? ORDER BY id",(conversation_id,u["id"])).fetchall()
     def titres(brut):                               # titres lisibles, sans doublon
         return list(dict.fromkeys(x.get("titre") or titre_guide(x.get("document", "")) if isinstance(x, dict) else x
                                   for x in json.loads(brut)))
-    return [{"role":r["role"],"contenu":r["contenu"],"sources":titres(r["sources"]),"cree_le":r["cree_le"],
-             "analyse":json.loads(r["donnees"]) if r["donnees"] else None} for r in rows]
+    return [{"id":r["id"],"role":r["role"],"contenu":r["contenu"],"sources":titres(r["sources"]),"cree_le":r["cree_le"],
+             "analyse":json.loads(r["donnees"]) if r["donnees"] else None,
+             "suggestions":json.loads(r["suggestions"] or "[]"),"avis":r["avis"]} for r in rows]
+
+
+class Avis(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    note: Literal[-1, 0, 1]
+
+
+@app.post("/v1/assistant/messages/{mid}/avis")
+def noter_reponse(mid: int, a: Avis, u=Depends(utilisateur)):
+    """Pouce haut / bas sur une reponse du copilote (0 = retirer son avis)."""
+    with db() as con:
+        cur = con.execute("UPDATE assistant_messages SET avis=? WHERE id=? AND user_id=? AND role='assistant'",
+                          (a.note, mid, u["id"]))
+    if cur.rowcount == 0:
+        raise HTTPException(404, "message introuvable")
+    return {"id": mid, "avis": a.note}
 
 
 # ---------- estimation et historique (utilisateur connecte) ----------
@@ -1216,7 +1265,19 @@ def supervision(a=Depends(admin)):
                                "detail": "Aucune référence de drift en production n'est configurée."}},
         "erreurs_api": list(ERREURS_API)[-20:],
         "assistant_configure": bool(os.getenv("GROQ_API_KEY")),
+        "assistant_avis": _avis_assistant(),
     }
+
+
+def _avis_assistant():
+    try:
+        with db() as con:
+            r = con.execute("SELECT SUM(avis=1) pos, SUM(avis=-1) neg FROM assistant_messages WHERE role='assistant'").fetchone()
+        pos, neg = r["pos"] or 0, r["neg"] or 0
+        return {"positifs": pos, "negatifs": neg,
+                "satisfaction_pct": round(100 * pos / (pos + neg)) if pos + neg else None}
+    except sqlite3.Error:
+        return None
 
 
 @app.post("/admin/model/reload")

@@ -1,5 +1,13 @@
 // Jeu d'icones vectorielles coherent (trait 1.8, coins arrondis).
 const TRACES = {
+  copier: 'M9 9h11v11H9zM5 15V4h11',
+  regenerer: 'M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4',
+  pouce: 'M7 11v9H4v-9zM7 11l4-7.5a2 2 0 0 1 3.4 1.9L13.5 10h5.6a2 2 0 0 1 2 2.4l-1.3 6A2 2 0 0 1 17.8 20H7',
+  telecharger: 'M12 4v11m-5-5 5 5 5-5M4 20h16',
+  trombone: 'M20.5 11.5 12 20a5 5 0 0 1-7-7l8.6-8.6a3.4 3.4 0 0 1 4.8 4.8L9.8 17.8a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9',
+  flecheBas: 'M12 5v14m-6-6 6 6 6-6',
+  panneau: 'M4 4h16v16H4zM9.5 4v16',
+  stop: 'M7 7h10v10H7z',
   cloche: 'M6 9a6 6 0 1 1 12 0c0 6 2.5 8 2.5 8h-17S6 15 6 9M10 20.5a2.2 2.2 0 0 0 4 0',
   calendrier: 'M4 6h16v14H4zM4 10h16M8 3v4m8-4v4',
   accueil: 'M3 11.5 12 4l9 7.5M5.5 10v9.5h5v-6h3v6h5V10',

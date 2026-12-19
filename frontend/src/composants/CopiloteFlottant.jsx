@@ -5,6 +5,7 @@ import { appel } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import { Embleme } from './Logo.jsx'
 import AnalyseProjet from './AnalyseProjet.jsx'
+import Markdown from './Markdown.jsx'
 import Icone from './Icone.jsx'
 
 // Copilote accessible depuis toutes les pages : bulle flottante + panneau de discussion.
@@ -57,7 +58,7 @@ export default function CopiloteFlottant() {
     try {
       const r = await appel('/v1/assistant/chat', { methode: 'POST', corps: { message: question, conversation_id: conversationId } })
       setConversationId(r.conversation_id); sessionStorage.setItem(CLE, String(r.conversation_id))
-      setMessages((m) => [...m.slice(0, -1), { role: 'assistant', contenu: r.reponse, sources: lireSources(r.sources), analyse: r.analyse }])
+      setMessages((m) => [...m.slice(0, -1), { role: 'assistant', contenu: r.reponse, sources: lireSources(r.sources), analyse: r.analyse, suggestions: r.suggestions }])
     } catch (e) {
       setMessages((m) => m.slice(0, -2)); setBrouillon(question); setErreur(e.message)
     } finally { setOccupe(false) }
@@ -106,9 +107,13 @@ export default function CopiloteFlottant() {
                   <div className={'max-w-[82%] rounded-2xl px-3.5 py-2.5 text-sm leading-6 ' + (moi ? 'rounded-br-md bg-indigo-700 text-white' : 'rounded-bl-md border border-slate-200 bg-white text-slate-800 shadow-sm')}>
                     {m.attente
                       ? <span className="flex gap-1 py-1.5">{[0, 1, 2].map((d) => <motion.span key={d} className="h-1.5 w-1.5 rounded-full bg-indigo-400" animate={{ y: [0, -4, 0] }} transition={{ duration: 0.8, repeat: Infinity, delay: d * 0.15 }} />)}</span>
-                      : <p className="whitespace-pre-wrap">{m.contenu}</p>}
+                      : <Markdown texte={m.contenu} />}
                     {m.analyse && <AnalyseProjet analyse={m.analyse} compact />}
                     {!!m.sources?.length && <div className="mt-2 flex flex-wrap gap-1">{m.sources.map((s) => <span key={s} className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-medium text-indigo-800">{s}</span>)}</div>}
+                    {i === messages.length - 1 && !occupe && !!m.suggestions?.length && <div className="mt-3 space-y-1 border-t border-slate-100 pt-2.5">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Pour aller plus loin</p>
+                      {m.suggestions.map((q) => <button key={q} onClick={() => envoyer(q)} className="block w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-left text-xs text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-800">{q}</button>)}
+                    </div>}
                   </div>
                 </motion.div>
               )

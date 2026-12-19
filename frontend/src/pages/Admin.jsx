@@ -86,6 +86,7 @@ export default function Admin() {
           <Ligne label="Instance (pod)"><code className="text-xs">{moniteur.api.hote}</code></Ligne>
           <Ligne label="Disponible depuis">{duree(moniteur.api.uptime_s)}</Ligne>
           <Ligne label="Copilote IA"><Pastille ok texte={moniteur.assistant_configure ? 'Modèle externe' : 'Guides locaux'} /></Ligne>
+          <Ligne label="Satisfaction du copilote">{moniteur.assistant_avis?.satisfaction_pct != null ? `${moniteur.assistant_avis.satisfaction_pct} % · ${moniteur.assistant_avis.positifs} 👍 / ${moniteur.assistant_avis.negatifs} 👎` : 'Aucun avis'}</Ligne>
         </> : <p className="text-sm text-slate-400">Chargement…</p>}
       </Carte>
       <Carte titre="Modèle de prédiction" icone="estimer" action={<button onClick={rechargerModele} disabled={occupe} className="rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50">Recharger</button>}>

@@ -123,3 +123,46 @@ def test_analyse_de_document_pdf():
     assert client.delete(f"/v1/documents/{a['id']}", headers=autre).status_code == 404
     mauvais = client.post("/v1/documents", files={"fichier": ("x.txt", b"bonjour", "text/plain")}, headers=h)
     assert mauvais.status_code == 422
+
+
+def test_suggestions_de_suivi_et_avis():
+    h, autre = entetes("sugg1@test.ma"), entetes("sugg2@test.ma")
+    r = client.post("/v1/assistant/chat", json={"message": EXEMPLE}, headers=h).json()
+    s = r["suggestions"]
+    assert 1 <= len(s) <= 3 and any("gagne" in x for x in s)      # le revenu manque : le copilote le propose
+    assert any(x.startswith("Et à ") for x in s)                    # budget insuffisant : ville alternative
+    r2 = client.post("/v1/assistant/chat", json={"message": "Quels documents faut-il pour un crédit immobilier ?"},
+                     headers=h).json()
+    assert r2["suggestions"] and all(x != "Quels documents faut-il pour un crédit immobilier ?" for x in r2["suggestions"])
+    from api.main import rechercher_documents
+    assert all(rechercher_documents(x, 1) for x in r2["suggestions"])   # chaque suggestion a une reponse
+    salut = client.post("/v1/assistant/chat", json={"message": "Bonjour"}, headers=h).json()
+    assert len(salut["suggestions"]) == 3
+    mid = r["message_id"]
+    assert client.post(f"/v1/assistant/messages/{mid}/avis", json={"note": 1}, headers=h).json()["avis"] == 1
+    assert client.post(f"/v1/assistant/messages/{mid}/avis", json={"note": 1}, headers=autre).status_code == 404
+    assert client.post(f"/v1/assistant/messages/{mid}/avis", json={"note": 5}, headers=h).status_code == 422
+    msgs = client.get(f"/v1/assistant/conversations/{r['conversation_id']}", headers=h).json()
+    assert msgs[1]["avis"] == 1 and msgs[1]["suggestions"] == s and msgs[1]["id"] == mid
+
+
+def test_modifier_une_question_remplace_la_suite():
+    h = entetes("edit1@test.ma")
+    r1 = client.post("/v1/assistant/chat", json={"message": EXEMPLE}, headers=h).json()
+    cid = r1["conversation_id"]
+    r2 = client.post("/v1/assistant/chat", json={"message": "Et à Kenitra ?", "conversation_id": cid}, headers=h).json()
+    assert r2["analyse"]["projet"]["ville"] == "Kenitra"
+    # on modifie la 2e question : la reponse precedente disparait, le projet repart de la 1re question
+    r3 = client.post("/v1/assistant/chat", json={"message": "Et à Tanger ?", "conversation_id": cid,
+                                                 "remplacer_depuis": r2["question_id"]}, headers=h).json()
+    assert r3["analyse"]["projet"]["ville"] == "Tanger" and r3["analyse"]["projet"]["budget"] == 900000
+    msgs = client.get(f"/v1/assistant/conversations/{cid}", headers=h).json()
+    assert [m["contenu"] for m in msgs if m["role"] == "user"] == [EXEMPLE, "Et à Tanger ?"]
+    # regenerer la premiere reponse
+    r4 = client.post("/v1/assistant/chat", json={"message": EXEMPLE, "conversation_id": cid,
+                                                 "remplacer_depuis": r1["question_id"]}, headers=h).json()
+    assert r4["analyse"]["projet"]["ville"] == "Rabat"
+    assert len(client.get(f"/v1/assistant/conversations/{cid}", headers=h).json()) == 2
+    autre = entetes("edit2@test.ma")
+    assert client.post("/v1/assistant/chat", json={"message": "Et à Fes ?", "conversation_id": cid,
+                                                   "remplacer_depuis": r4["question_id"]}, headers=autre).status_code == 404
