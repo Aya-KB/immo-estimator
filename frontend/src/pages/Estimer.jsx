@@ -39,7 +39,7 @@ export default function Estimer() {
     { titre: 'Éléments à examiner', items: [resultat.entrees.age >= 25 && 'Âge du bien à vérifier lors d’une visite', resultat.entrees.score_quartier <= 4 && 'Indice de quartier saisi faible', resultat.entrees.parking === 0 && 'Aucun stationnement déclaré', resultat.entrees.jardin === 0 && resultat.entrees.piscine === 0 && 'Aucun espace extérieur déclaré'].filter(Boolean) },
   ] : []
 
-  return <div className="mx-auto max-w-5xl space-y-7">
+  return <div className="space-y-7">
     <BandeauPage surtitre="Estimation immobilière" titre="Estimez votre bien au Maroc" texte="Renseignez ses caractéristiques pour obtenir un repère indicatif en dirhams. L’estimation est enregistrée dans votre historique." />
     <form onSubmit={envoyer} className="grid gap-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:grid-cols-2">
       <label className="text-sm font-medium">Ville<select value={bien.ville} onChange={(e) => maj('ville', e.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 p-3">{villes.map((v) => <option key={v}>{v}</option>)}</select></label>

@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { appel } from '../api.js'
+import { useAuth } from '../auth.jsx'
+import { Embleme } from '../composants/Logo.jsx'
+import Icone from '../composants/Icone.jsx'
 
 const suggestions = [
   'Quels documents vérifier avant un achat ?',
   'Comment comparer deux offres de crédit ?',
   'Comment calculer un rendement locatif prudent ?',
+  'Quelles étapes pour acheter un bien au Maroc ?',
 ]
 
 function lireSources(value) {
@@ -29,6 +33,7 @@ export default function Assistant() {
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
   const messageListRef = useRef(null)
+  const { user } = useAuth()
 
   useEffect(() => {
     let active = true
@@ -126,157 +131,122 @@ export default function Assistant() {
     item.titre?.toLocaleLowerCase().includes(search.toLocaleLowerCase()),
   )
 
+  const initiale = user?.nom?.slice(0, 1)?.toUpperCase() || '?'
   return (
-    <div className="grid h-[calc(100dvh-8.5rem)] min-h-[500px] grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl lg:grid-cols-[285px_minmax(0,1fr)] lg:grid-rows-1">
-      <aside className="min-h-0 max-h-[210px] overflow-y-auto border-b border-slate-200 bg-slate-50 p-4 lg:max-h-none lg:border-b-0 lg:border-r">
-        <div className="flex items-center gap-3 px-2 py-2">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-indigo-600 text-xl text-white">✦</span>
-          <div>
-            <b className="font-serif text-lg text-slate-900">ImmoAI Maroc</b>
-            <p className="text-xs text-slate-500">Copilote immobilier</p>
-          </div>
+    <div className="grid h-[calc(100dvh-6.5rem)] min-h-[520px] grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl shadow-indigo-950/5 lg:grid-cols-[300px_minmax(0,1fr)] lg:grid-rows-1">
+      <aside className="flex min-h-0 max-h-[230px] flex-col border-b border-slate-200 bg-slate-50/80 lg:max-h-none lg:border-b-0 lg:border-r">
+        <div className="p-4">
+          <button type="button" onClick={startNewConversation}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-700 p-3 text-sm font-semibold text-white shadow-md shadow-indigo-700/20 transition hover:bg-indigo-800">
+            <Icone nom="plus" taille={17} />Nouvelle conversation
+          </button>
+          <label className="relative mt-3 block">
+            <span className="sr-only">Rechercher une conversation</span>
+            <Icone nom="recherche" taille={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Rechercher…"
+              className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100" />
+          </label>
         </div>
-
-        <button
-          type="button"
-          onClick={startNewConversation}
-          className="mt-4 w-full rounded-xl bg-indigo-600 p-3 text-left font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-indigo-600"
-        >
-          + Nouvelle conversation
-        </button>
-        <label className="sr-only" htmlFor="assistant-search">Rechercher une conversation</label>
-        <input
-          id="assistant-search"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder="Rechercher une conversation"
-          className="mt-3 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
-        />
-        <p className="mb-2 mt-5 text-xs font-bold uppercase tracking-wider text-slate-500">Conversations récentes</p>
-        <div className="max-h-[30vh] space-y-1 overflow-y-auto lg:max-h-[calc(100%-270px)]">
+        <p className="px-5 pb-2 text-[11px] font-bold uppercase tracking-[.16em] text-slate-400">Historique</p>
+        <div className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3 pb-3">
           {filteredHistory.map((item) => (
-            <div key={item.id} className={`flex items-center rounded-xl ${item.id === conversationId ? 'bg-indigo-50' : 'hover:bg-white'}`}>
-              <button
-                type="button"
-                onClick={() => loadConversation(item.id)}
-                className="min-w-0 flex-1 truncate p-3 text-left text-sm text-slate-700"
-              >
-                {item.titre}
+            <div key={item.id} className={'group flex items-center rounded-xl transition ' + (item.id === conversationId ? 'bg-white shadow-sm ring-1 ring-indigo-100' : 'hover:bg-white')}>
+              <button type="button" onClick={() => loadConversation(item.id)} className="flex min-w-0 flex-1 items-center gap-2.5 p-2.5 text-left text-sm text-slate-700">
+                <span className={'h-2 w-2 shrink-0 rounded-full ' + (item.id === conversationId ? 'bg-indigo-600' : 'bg-slate-300')} />
+                <span className="truncate">{item.titre}</span>
               </button>
-              <button
-                type="button"
-                onClick={() => deleteConversation(item.id)}
-                aria-label={`Supprimer ${item.titre}`}
-                className="px-3 py-2 text-slate-400 hover:text-rose-700"
-              >
-                ×
+              <button type="button" onClick={() => deleteConversation(item.id)} aria-label={`Supprimer ${item.titre}`}
+                className="mr-1 rounded-lg p-1.5 text-slate-300 opacity-0 transition hover:bg-rose-50 hover:text-rose-600 group-hover:opacity-100 focus:opacity-100">
+                <Icone nom="corbeille" taille={15} />
               </button>
             </div>
           ))}
-          {!filteredHistory.length && <p className="px-3 py-2 text-sm text-slate-400">Aucune conversation enregistrée</p>}
+          {!filteredHistory.length && <p className="px-3 py-6 text-center text-sm text-slate-400">Aucune conversation pour l’instant</p>}
         </div>
-        <p className="mt-4 rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-500">
-          {status ? `${status.documents} ressources documentaires` : 'Chargement des ressources…'}
-        </p>
+        <div className="m-3 flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-500">
+          <Icone nom="document" taille={16} className="text-indigo-500" />
+          {status ? `${status.documents} guides de référence` : 'Chargement des guides…'}
+        </div>
       </aside>
 
-      <section className="flex min-h-0 min-w-0 flex-col">
-        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-slate-100 px-5 py-4 sm:px-7">
-          <div>
-            <h1 className="font-semibold text-slate-900">Assistant immobilier</h1>
-            <p className="mt-1 text-xs text-slate-500">
-              Réponses documentées · {status?.configure ? 'IA connectée' : 'Guides locaux'}
+      <section className="flex min-h-0 min-w-0 flex-col bg-gradient-to-b from-white to-slate-50/60">
+        <header className="flex shrink-0 items-center gap-3 border-b border-slate-100 bg-white/80 px-5 py-3.5 backdrop-blur sm:px-7">
+          <Embleme taille={40} />
+          <div className="min-w-0 flex-1">
+            <h2 className="font-semibold text-slate-900">Copilote ImmoAI</h2>
+            <p className="flex items-center gap-1.5 text-xs text-slate-500">
+              <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" /></span>
+              En ligne · {status?.configure ? 'IA connectée aux guides' : 'Réponses tirées des guides locaux'}
             </p>
           </div>
-          <span className="hidden rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 sm:inline-flex">
-            Maroc · Immobilier
-          </span>
+          <span className="hidden rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 sm:inline-flex">Immobilier · Maroc</span>
         </header>
 
-        <div ref={messageListRef} className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-7" aria-live="polite">
+        <div ref={messageListRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-8" aria-live="polite">
           {!messages.length ? (
-            <div className="mx-auto flex min-h-full max-w-3xl flex-col justify-center py-6 text-center">
-              <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-indigo-600 text-2xl text-white shadow-lg shadow-indigo-200">✦</span>
-              <h2 className="mt-5 font-serif text-3xl font-bold text-slate-900 sm:text-4xl">Comment préparer votre projet ?</h2>
-              <p className="mt-3 text-slate-500">Posez une question sur l’achat, la vente ou le financement immobilier au Maroc.</p>
-              <div className="mt-7 grid gap-3 sm:grid-cols-3">
+            <div className="mx-auto flex min-h-full max-w-3xl flex-col justify-center text-center">
+              <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 200, damping: 16 }} className="mx-auto">
+                <Embleme taille={68} />
+              </motion.div>
+              <h2 className="mt-5 font-serif text-3xl font-bold text-slate-900 sm:text-4xl">Bonjour {user?.nom}, comment puis-je aider ?</h2>
+              <p className="mx-auto mt-3 max-w-xl text-slate-500">Achat, crédit, location, documents : posez votre question, je réponds à partir de guides immobiliers vérifiés et je cite mes sources.</p>
+              <div className="mt-8 grid gap-3 text-left sm:grid-cols-2">
                 {suggestions.map((suggestion, index) => (
-                  <motion.button
-                    key={suggestion}
-                    type="button"
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.06 }}
+                  <motion.button key={suggestion} type="button" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + index * 0.07 }}
                     onClick={() => setDraft(suggestion)}
-                    className="rounded-2xl border border-slate-200 bg-white p-4 text-left text-sm leading-6 text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md"
-                  >
-                    <span className="mb-2 block text-lg text-indigo-600">{['⌂', '↗', '◇'][index]}</span>
-                    {suggestion}
-                    <span className="mt-3 block text-xs font-semibold text-indigo-700">Utiliser cette question →</span>
+                    className="group flex items-center gap-3 text-left rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-700 transition group-hover:bg-indigo-700 group-hover:text-white"><Icone nom={['document', 'budget', 'suivi', 'accueil'][index] || 'assistant'} taille={18} /></span>
+                    <span className="text-sm leading-6 text-slate-700">{suggestion}</span>
                   </motion.button>
                 ))}
               </div>
             </div>
           ) : (
-            <div className="mx-auto max-w-3xl space-y-5 py-2">
-              {messages.map((message, index) => (
-                <motion.div
-                  key={`${conversationId || 'new'}-${index}`}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                >
-                  <div className={`max-w-[90%] rounded-2xl px-4 py-3 text-sm leading-6 sm:max-w-[82%] ${message.role === 'user' ? 'rounded-br-md bg-indigo-600 text-white' : 'rounded-bl-md border border-slate-200 bg-slate-50 text-slate-800'}`}>
-                    {message.attente ? (
-                      <span className="inline-flex items-center gap-2 text-slate-500">
-                        <span className="h-2 w-2 animate-pulse rounded-full bg-indigo-500" /> Recherche dans les guides…
-                      </span>
-                    ) : (
-                      <p className="whitespace-pre-wrap">{message.contenu}</p>
-                    )}
-                    {!!message.sources?.length && (
-                      <div className="mt-3 border-t border-slate-200 pt-2 text-xs text-indigo-800">
-                        Sources : {message.sources.join(' · ')}
-                      </div>
-                    )}
-                  </div>
-                </motion.div>
-              ))}
+            <div className="mx-auto max-w-3xl space-y-6">
+              {messages.map((message, index) => {
+                const moi = message.role === 'user'
+                return (
+                  <motion.div key={`${conversationId || 'new'}-${index}`} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+                    className={'flex items-end gap-3 ' + (moi ? 'flex-row-reverse' : '')}>
+                    {moi
+                      ? <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-amber-300 to-amber-500 text-sm font-bold text-indigo-950">{initiale}</span>
+                      : <Embleme taille={36} anime={false} />}
+                    <div className={'max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-7 shadow-sm ' + (moi ? 'rounded-br-md bg-gradient-to-br from-indigo-700 to-indigo-600 text-white' : 'rounded-bl-md border border-slate-200 bg-white text-slate-800')}>
+                      {message.attente ? (
+                        <span className="flex items-center gap-1.5 py-1" aria-label="Le copilote rédige sa réponse">
+                          {[0, 1, 2].map((d) => <motion.span key={d} className="h-2 w-2 rounded-full bg-indigo-400" animate={{ y: [0, -5, 0] }} transition={{ duration: 0.8, repeat: Infinity, delay: d * 0.15 }} />)}
+                        </span>
+                      ) : <p className="whitespace-pre-wrap">{message.contenu}</p>}
+                      {!!message.sources?.length && (
+                        <div className="mt-3 flex flex-wrap gap-1.5 border-t border-slate-100 pt-3">
+                          {message.sources.map((src) => <span key={src} className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-1 text-[11px] font-medium text-indigo-800"><Icone nom="document" taille={12} />{src}</span>)}
+                        </div>
+                      )}
+                    </div>
+                  </motion.div>
+                )
+              })}
             </div>
           )}
         </div>
 
-        {error && <p role="alert" className="mx-4 mb-2 shrink-0 rounded-xl border border-rose-100 bg-rose-50 p-3 text-sm text-rose-700 sm:mx-7">{error}</p>}
+        {error && <p role="alert" className="mx-4 mb-2 shrink-0 rounded-xl border border-rose-100 bg-rose-50 p-3 text-sm text-rose-700 sm:mx-8">{error}</p>}
 
-        <form onSubmit={sendMessage} className="shrink-0 border-t border-slate-100 bg-white p-4 sm:px-7 sm:py-5">
-          <div className="mx-auto flex max-w-3xl items-end gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-2 transition focus-within:border-indigo-300 focus-within:ring-2 focus-within:ring-indigo-100">
+        <form onSubmit={sendMessage} className="shrink-0 border-t border-slate-100 bg-white px-4 py-4 sm:px-8">
+          <div className="mx-auto flex max-w-3xl items-end gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm transition focus-within:border-indigo-300 focus-within:shadow-md focus-within:ring-4 focus-within:ring-indigo-50">
             <label className="sr-only" htmlFor="assistant-message">Votre message</label>
-            <textarea
-              id="assistant-message"
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
+            <textarea id="assistant-message" value={draft} onChange={(event) => setDraft(event.target.value)}
               onKeyDown={(event) => {
-                if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-                  event.preventDefault()
-                  sendMessage()
-                }
+                if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); sendMessage() }
               }}
-              rows={2}
-              maxLength={2000}
-              disabled={!status || busy}
-              placeholder="Écrivez votre question…"
-              className="max-h-36 min-h-12 flex-1 resize-y bg-transparent p-3 text-sm text-slate-800 outline-none placeholder:text-slate-400"
-            />
-            <button
-              type="submit"
-              disabled={!status || busy || !draft.trim()}
-              aria-label={busy ? 'Réponse en cours' : 'Envoyer le message'}
-              className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-indigo-600 text-xl text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {busy ? '…' : '↑'}
+              rows={1} maxLength={2000} disabled={!status || busy} placeholder="Posez votre question immobilière…"
+              className="max-h-36 min-h-11 flex-1 resize-none bg-transparent px-3 py-2.5 text-sm text-slate-800 outline-none placeholder:text-slate-400" />
+            <button type="submit" disabled={!status || busy || !draft.trim()} aria-label={busy ? 'Réponse en cours' : 'Envoyer le message'}
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-indigo-700 to-indigo-500 text-white shadow-md shadow-indigo-600/30 transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:scale-100">
+              <Icone nom="envoyer" taille={19} />
             </button>
           </div>
-          <p className="mt-2 text-center text-[11px] text-slate-400">Entrée pour envoyer · Maj+Entrée pour passer à la ligne</p>
+          <p className="mt-2 text-center text-[11px] text-slate-400">Entrée pour envoyer · Maj+Entrée pour aller à la ligne · Informations générales, à confirmer auprès d’un professionnel</p>
         </form>
       </section>
     </div>

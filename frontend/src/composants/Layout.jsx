@@ -1,23 +1,127 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth.jsx'
 import Logo from './Logo.jsx'
 import Skyline from './Skyline.jsx'
+import Icone from './Icone.jsx'
 
-const liens = [['/','Accueil'], ['/estimer','Estimer'], ['/budget','Mon budget'], ['/simulateurs','Simulateurs'], ['/marche','Marché'], ['/suivi','Suivi'], ['/bibliotheque','Bibliothèque']]
-function Lien({to,enfants,onClick}) { return <NavLink to={to} end={to==='/'} onClick={onClick} className={({isActive})=>'rounded-full px-3.5 py-2 text-sm font-medium transition '+(isActive?'bg-teal-50 text-teal-800':'text-slate-600 hover:bg-slate-100 hover:text-slate-950')}>{enfants}</NavLink> }
-export default function Layout(){
- const {user,deconnecter}=useAuth(); const lieu=useLocation(); const [menu,setMenu]=useState(false); useEffect(()=>setMenu(false),[lieu.pathname]); const assistant=lieu.pathname==='/assistant'
- return <div className="min-h-screen bg-[#f4f7f6] text-slate-800">
-  <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 shadow-[0_3px_18px_rgba(15,50,48,.04)] backdrop-blur-xl"><div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-3 sm:px-7">
-   <NavLink to="/" className="flex shrink-0 items-center gap-3" aria-label="ImmoAI Maroc, accueil"><Logo taille={40}/></NavLink>
-   <nav className="hidden items-center gap-1 xl:flex" aria-label="Navigation principale">{liens.map(([to,titre])=><Lien key={to} to={to} enfants={titre}/>)}{user.role==='admin'&&<Lien to="/admin" enfants="Administration"/>}</nav>
-   <div className="hidden items-center gap-2 md:flex"><NavLink to="/profil" className="flex items-center gap-2 rounded-full px-3 py-2 text-sm text-slate-600 hover:bg-slate-100"><span className="grid h-8 w-8 place-items-center rounded-full bg-teal-100 font-semibold text-teal-800">{user.nom?.slice(0,1)?.toUpperCase()}</span><span className="max-w-28 truncate">{user.nom}</span></NavLink><button onClick={deconnecter} className="rounded-full px-3 py-2 text-sm text-slate-500 hover:bg-rose-50 hover:text-rose-700">Déconnexion</button></div>
-   <button onClick={()=>setMenu(x=>!x)} aria-expanded={menu} aria-label="Ouvrir ou fermer le menu" className="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 text-xl xl:hidden">{menu?'×':'☰'}</button>
-  </div><AnimatePresence>{menu&&<motion.nav initial={{height:0,opacity:0}} animate={{height:'auto',opacity:1}} exit={{height:0,opacity:0}} className="overflow-hidden border-t border-slate-100 bg-white px-4 pb-4 xl:hidden"><div className="mx-auto grid max-w-7xl gap-1 pt-3 sm:grid-cols-2">{liens.map(([to,titre])=><Lien key={to} to={to} enfants={titre} onClick={()=>setMenu(false)}/>)}{user.role==='admin'&&<Lien to="/admin" enfants="Administration" onClick={()=>setMenu(false)}/>}<Lien to="/profil" enfants={'Profil · '+user.nom} onClick={()=>setMenu(false)}/><button onClick={deconnecter} className="px-3 py-2 text-left text-sm text-rose-700">Déconnexion</button></div></motion.nav>}</AnimatePresence></header>
-  <motion.main key={lieu.pathname} initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{duration:.24}} className={assistant?'mx-auto max-w-[1600px] px-3 py-4 sm:px-5 sm:py-6':'mx-auto max-w-[1440px] px-4 py-7 sm:px-7 sm:py-9'}><Outlet/></motion.main>
-  {!assistant&&<footer className="relative mt-10 overflow-hidden bg-[#0b1033] text-white"><Skyline className="absolute inset-0 h-full w-full opacity-60" etoiles={false}/><div className="absolute inset-0 bg-gradient-to-t from-[#0b1033] via-[#0b1033]/70 to-transparent"/><div className="relative mx-auto flex max-w-[1440px] flex-col gap-4 px-6 pb-8 pt-28 sm:flex-row sm:items-end sm:justify-between"><Logo clair taille={34}/><p className="max-w-xl text-xs leading-5 text-indigo-200 sm:mr-44">Repères indicatifs calculés sur des données simulées : ni expertise, ni annonce, ni promesse de prix. © 2026 ImmoAI Maroc — projet MLOps.</p></div></footer>}
-  {!assistant&&<NavLink to="/assistant" className="copilote-fab fixed bottom-6 right-6 z-50 inline-flex items-center gap-3 rounded-full bg-teal-700 px-5 py-3.5 font-semibold text-white shadow-[0_12px_35px_rgba(13,111,105,.3)] transition hover:-translate-y-1 hover:bg-teal-800"><span className="grid h-8 w-8 place-items-center rounded-full bg-white/15 text-lg">✦</span>Copilote</NavLink>}
- </div>
+// Navigation regroupee par intention de l'utilisateur
+const GROUPES = [
+  { titre: null, liens: [['/', 'Tableau de bord', 'accueil']] },
+  { titre: 'Estimer', liens: [['/estimer', 'Estimer un bien', 'estimer'], ['/budget', 'Mon budget', 'budget'], ['/simulateurs', 'Simulateurs', 'simulateurs']] },
+  { titre: 'Marché', liens: [['/marche', 'Repères par ville', 'marche']] },
+  { titre: 'Mon espace', liens: [['/suivi', 'Suivi des estimations', 'suivi'], ['/bibliotheque', 'Bibliothèque', 'bibliotheque']] },
+]
+const TITRES = Object.fromEntries([...GROUPES.flatMap((g) => g.liens.map(([to, t]) => [to, t])),
+  ['/assistant', 'Copilote IA'], ['/profil', 'Mon profil'], ['/admin', 'Administration']])
+
+function Lien({ to, titre, icone, onClick }) {
+  return (
+    <NavLink to={to} end={to === '/'} onClick={onClick}
+      className={({ isActive }) => 'group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ' +
+        (isActive ? 'bg-white/10 text-white' : 'text-indigo-200/80 hover:bg-white/5 hover:text-white')}>
+      {({ isActive }) => <>
+        {isActive && <motion.span layoutId="indicateur-nav" className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-amber-400" />}
+        <Icone nom={icone} taille={19} className={isActive ? 'text-amber-300' : 'text-indigo-300/70 group-hover:text-indigo-100'} />
+        {titre}
+      </>}
+    </NavLink>
+  )
+}
+
+function Barre({ user, deconnecter, fermer }) {
+  return (
+    <div className="relative flex h-full flex-col overflow-hidden bg-[#0b1033] text-white">
+      <Skyline className="pointer-events-none absolute bottom-0 left-0 h-56 w-full opacity-35" etoiles={false} />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-[#0b1033] via-[#0b1033]/40 to-[#0b1033]" />
+      <div className="relative flex items-center justify-between px-5 pb-4 pt-6">
+        <Link to="/" onClick={fermer} aria-label="ImmoAI Maroc, accueil"><Logo clair taille={38} /></Link>
+        {fermer && <button onClick={fermer} aria-label="Fermer le menu" className="rounded-lg p-2 text-indigo-200 hover:bg-white/10 lg:hidden"><Icone nom="fermer" /></button>}
+      </div>
+      <nav className="relative flex-1 space-y-5 overflow-y-auto px-3 py-2" aria-label="Navigation principale">
+        {GROUPES.map((g) => (
+          <div key={g.titre || 'racine'}>
+            {g.titre && <p className="mb-1.5 px-3 text-[11px] font-bold uppercase tracking-[.18em] text-indigo-300/60">{g.titre}</p>}
+            <div className="space-y-0.5">{g.liens.map(([to, t, i]) => <Lien key={to} to={to} titre={t} icone={i} onClick={fermer} />)}</div>
+          </div>
+        ))}
+        <NavLink to="/assistant" onClick={fermer}
+          className={({ isActive }) => 'brillance flex items-center gap-3 rounded-xl border px-3 py-3 text-sm font-semibold transition ' +
+            (isActive ? 'border-amber-300/60 bg-amber-400/15 text-amber-200' : 'border-white/10 bg-gradient-to-r from-indigo-500/25 to-amber-400/10 text-white hover:border-amber-300/40')}>
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-amber-300 to-amber-500 text-indigo-950"><Icone nom="assistant" taille={17} /></span>
+          <span>Copilote IA<span className="block text-[11px] font-normal text-indigo-200">Questions immobilières</span></span>
+        </NavLink>
+        {user.role === 'admin' && <div><p className="mb-1.5 px-3 text-[11px] font-bold uppercase tracking-[.18em] text-indigo-300/60">Plateforme</p><Lien to="/admin" titre="Administration" icone="admin" onClick={fermer} /></div>}
+      </nav>
+      <div className="relative m-3 rounded-2xl border border-white/10 bg-white/5 p-3 backdrop-blur">
+        <div className="flex items-center gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-amber-300 to-amber-500 font-bold text-indigo-950">{user.nom?.slice(0, 1)?.toUpperCase()}</span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold">{user.nom}</p>
+            <p className="truncate text-xs text-indigo-300">{user.role === 'admin' ? 'Administrateur' : 'Compte personnel'}</p>
+          </div>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <Link to="/profil" onClick={fermer} className="flex items-center justify-center gap-1.5 rounded-lg bg-white/10 py-2 text-xs font-medium text-indigo-100 hover:bg-white/15"><Icone nom="profil" taille={15} />Profil</Link>
+          <button onClick={deconnecter} className="flex items-center justify-center gap-1.5 rounded-lg bg-white/10 py-2 text-xs font-medium text-indigo-100 hover:bg-rose-500/25 hover:text-rose-100"><Icone nom="sortie" taille={15} />Quitter</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default function Layout() {
+  const { user, deconnecter } = useAuth()
+  const lieu = useLocation()
+  const [menu, setMenu] = useState(false)
+  useEffect(() => setMenu(false), [lieu.pathname])
+  const assistant = lieu.pathname === '/assistant'
+  const titre = TITRES[lieu.pathname] || 'ImmoAI Maroc'
+
+  return (
+    <div className="min-h-screen bg-[#f3f5fa] text-slate-800 lg:pl-[272px]">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[272px] lg:block"><Barre user={user} deconnecter={deconnecter} /></aside>
+      <AnimatePresence>
+        {menu && <>
+          <motion.div className="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-sm lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMenu(false)} />
+          <motion.aside className="fixed inset-y-0 left-0 z-50 w-[285px] shadow-2xl lg:hidden" initial={{ x: -300 }} animate={{ x: 0 }} exit={{ x: -300 }} transition={{ type: 'spring', stiffness: 320, damping: 34 }}>
+            <Barre user={user} deconnecter={deconnecter} fermer={() => setMenu(false)} />
+          </motion.aside>
+        </>}
+      </AnimatePresence>
+
+      <div className="flex min-h-screen flex-col">
+        <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/80 backdrop-blur-xl">
+          <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-3 px-4 sm:px-8">
+            <button onClick={() => setMenu(true)} aria-label="Ouvrir le menu" className="rounded-xl border border-slate-200 p-2 text-slate-600 lg:hidden"><Icone nom="menu" /></button>
+            <div className="min-w-0 flex-1">
+              <p className="hidden text-[11px] font-semibold uppercase tracking-[.2em] text-slate-400 sm:block">ImmoAI Maroc</p>
+              <h1 className="truncate text-base font-semibold text-slate-900">{titre}</h1>
+            </div>
+            {lieu.pathname !== '/estimer' && (
+              <Link to="/estimer" className="hidden items-center gap-2 rounded-xl bg-indigo-700 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-indigo-700/30 transition hover:bg-indigo-800 sm:inline-flex">
+                <Icone nom="plus" taille={16} />Nouvelle estimation
+              </Link>
+            )}
+            <Link to="/profil" aria-label="Mon profil" className="grid h-9 w-9 place-items-center rounded-full bg-indigo-50 text-sm font-bold text-indigo-700 ring-2 ring-white hover:bg-indigo-100">{user.nom?.slice(0, 1)?.toUpperCase()}</Link>
+          </div>
+        </header>
+
+        <motion.main key={lieu.pathname} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}
+          className={'mx-auto w-full flex-1 ' + (assistant ? 'max-w-[1400px] px-3 py-4 sm:px-6' : 'max-w-[1240px] px-4 py-7 sm:px-8 sm:py-8')}>
+          <Outlet />
+        </motion.main>
+
+        {!assistant && (
+          <footer className="border-t border-slate-200/70 bg-white/60">
+            <div className="mx-auto flex max-w-[1240px] flex-col gap-1 px-4 py-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+              <span>© 2026 ImmoAI Maroc — projet MLOps</span>
+              <span>Repères indicatifs calculés sur des données simulées : ni expertise, ni annonce, ni promesse de prix.</span>
+            </div>
+          </footer>
+        )}
+      </div>
+    </div>
+  )
 }

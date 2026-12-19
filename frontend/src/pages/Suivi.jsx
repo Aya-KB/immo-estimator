@@ -11,7 +11,7 @@ export default function Suivi() {
   const [erreur, setErreur] = useState('')
   useEffect(() => { appel('/v1/history/suivi').then(setData).catch((e) => setErreur(e.message)) }, [])
 
-  return <div className="mx-auto max-w-6xl space-y-7">
+  return <div className="space-y-7">
     <BandeauPage surtitre="Mon espace" titre="Suivi de mes estimations" texte="Chaque bien que vous avez estimé est regroupé, avec l’historique de ses repères et une réestimation par le modèle actuel." />
     {erreur && <p role="alert" className="rounded-xl bg-rose-50 p-4 text-rose-700">{erreur}</p>}
     {data && data.biens.length === 0 && <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-slate-500">Aucune estimation pour l’instant. Estimez un bien pour commencer son suivi.</p>}
