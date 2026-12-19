@@ -3,6 +3,7 @@ import { Component, lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth.jsx'
 import Layout from './composants/Layout.jsx'
+import LayoutAdmin from './composants/LayoutAdmin.jsx'
 const Accueil = lazy(() => import('./pages/Accueil.jsx'))
 const Connexion = lazy(() => import('./pages/Connexion.jsx'))
 const Estimer = lazy(() => import('./pages/Estimer.jsx'))
@@ -11,6 +12,10 @@ const Assistant = lazy(() => import('./pages/Assistant.jsx'))
 const Bibliotheque = lazy(() => import('./pages/Bibliotheque.jsx'))
 const Marche = lazy(() => import('./pages/Marche.jsx'))
 const Admin = lazy(() => import('./pages/Admin.jsx'))
+const AdminUtilisateurs = lazy(() => import('./pages/AdminUtilisateurs.jsx'))
+const Surveillance = lazy(() => import('./pages/AdminSysteme.jsx').then((m) => ({ default: m.Surveillance })))
+const Journal = lazy(() => import('./pages/AdminSysteme.jsx').then((m) => ({ default: m.Journal })))
+const Exports = lazy(() => import('./pages/AdminSysteme.jsx').then((m) => ({ default: m.Exports })))
 const Profil = lazy(() => import('./pages/Profil.jsx'))
 const Budget = lazy(() => import('./pages/Budget.jsx'))
 const Suivi = lazy(() => import('./pages/Suivi.jsx'))
@@ -60,11 +65,14 @@ function Chargement() {
   )
 }
 
+// Deux espaces distincts : l'administrateur gere la plateforme dans sa console,
+// l'utilisateur dispose des fonctionnalites d'estimation et d'accompagnement.
 function Protege({ admin = false }) {
   const { user, pret } = useAuth()
   if (!pret) return <Chargement />
   if (!user) return <Navigate to="/connexion" replace />
   if (admin && user.role !== 'admin') return <Navigate to="/" replace />
+  if (!admin && user.role === 'admin') return <Navigate to="/admin" replace />
   return <Outlet />
 }
 
@@ -91,7 +99,16 @@ export default function App() {
               <Route path="/documents" element={<Documents />} />
             </Route>
           </Route>
-          <Route element={<Protege admin />}><Route element={<Layout />}><Route path="/admin" element={<Admin />} /></Route></Route>
+          <Route element={<Protege admin />}>
+            <Route element={<LayoutAdmin />}>
+              <Route path="/admin" element={<Admin />} />
+              <Route path="/admin/utilisateurs" element={<AdminUtilisateurs />} />
+              <Route path="/admin/surveillance" element={<Surveillance />} />
+              <Route path="/admin/journal" element={<Journal />} />
+              <Route path="/admin/exports" element={<Exports />} />
+              <Route path="/admin/compte" element={<Profil />} />
+            </Route>
+          </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes></Suspense>
         </ErrorInterface>

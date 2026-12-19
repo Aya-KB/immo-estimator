@@ -17,7 +17,7 @@ const GROUPES = [
   { titre: 'Mon espace', liens: [['/suivi', 'Suivi des estimations', 'suivi'], ['/bibliotheque', 'Bibliothèque', 'bibliotheque']] },
 ]
 const TITRES = Object.fromEntries([...GROUPES.flatMap((g) => g.liens.map(([to, t]) => [to, t])),
-  ['/assistant', 'Copilote IA'], ['/profil', 'Mon profil'], ['/admin', 'Administration']])
+  ['/assistant', 'Copilote IA'], ['/profil', 'Mon profil']])
 
 function Lien({ to, titre, icone, onClick }) {
   return (
@@ -56,7 +56,6 @@ function Barre({ user, deconnecter, fermer }) {
           </div>
         ))}
 
-        {user.role === 'admin' && <div><p className="mb-1.5 px-3 text-[11px] font-bold uppercase tracking-[.18em] text-indigo-300/60">Plateforme</p><Lien to="/admin" titre="Administration" icone="admin" onClick={fermer} /></div>}
       </nav>
       <div className="relative m-3 rounded-2xl border border-white/10 bg-white/5 p-3 backdrop-blur">
         <div className="flex items-center gap-3">

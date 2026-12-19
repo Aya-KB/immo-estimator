@@ -233,3 +233,16 @@ def test_export_admin_reserve_et_trace():
     assert client.get("/admin/export/audit?format=xlsx", headers=ha).status_code == 200
     assert client.get("/admin/export/autre", headers=ha).status_code == 422
     assert any(e["code"] == "export_admin" for e in client.get("/admin/audit", headers=ha).json()["evenements"])
+
+
+def test_espace_admin_activite_et_comptes_detailles():
+    h, ha = entetes("act1@test.ma"), _admin()
+    client.post("/v1/estimate", json=BIEN, headers=h)
+    assert client.get("/admin/activite", headers=h).status_code == 403
+    a = client.get("/admin/activite?jours=7", headers=ha).json()
+    assert len(a["jours"]) == 7 and a["jours"][-1]["estimations"] >= 1 and a["jours"][-1]["inscriptions"] >= 1
+    assert a["usage"]["estimations"] >= 1 and a["actifs_7j"] >= 1
+    assert client.get("/admin/activite?jours=500", headers=ha).status_code == 422
+    compte = next(c for c in client.get("/admin/users", headers=ha).json() if c["email"] == "act1@test.ma")
+    assert compte["activite"]["estimations"] == 1 and compte["derniere_connexion"]
+    assert "mdp_hash" not in compte

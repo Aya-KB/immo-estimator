@@ -64,7 +64,7 @@ BASE_DOCS = Path(__file__).resolve().parent.parent / "docs" / "assistant"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 journal = logging.getLogger("immo-api")   # jamais d'e-mail, de mot de passe ni de jeton
 
-VERSION_API = "2.9.1"
+VERSION_API = "2.10"
 HOTE = socket.gethostname()
 app = FastAPI(title="ImmoEstimator API", version=VERSION_API)
 app.add_middleware(CORSMiddleware, allow_origins=ORIGINES, allow_credentials=False,
@@ -1207,7 +1207,41 @@ def supprimer_note(nid:int,u=Depends(utilisateur)):
 def lister_users(a=Depends(admin)):
     with db() as con:
         rows = con.execute("SELECT * FROM users ORDER BY id").fetchall()
-    return [public(r) for r in rows]
+        compteurs = {}
+        for cle, table in (("estimations", "estimations"), ("conversations", "assistant_conversations"),
+                           ("projets", "projets"), ("documents", "documents_analyses")):
+            for r in con.execute(f"SELECT user_id, COUNT(*) n FROM {table} GROUP BY user_id"):
+                compteurs.setdefault(r["user_id"], {})[cle] = r["n"]
+        connexions = {r["acteur_id"]: r["d"] for r in con.execute(
+            "SELECT acteur_id, MAX(cree_le) d FROM audit WHERE action='connexion' GROUP BY acteur_id")}
+    vide = {"estimations": 0, "conversations": 0, "projets": 0, "documents": 0}
+    return [{**public(r), "activite": {**vide, **compteurs.get(r["id"], {})},
+             "derniere_connexion": connexions.get(r["id"])} for r in rows]
+
+
+@app.get("/admin/activite")
+def activite_plateforme(jours: int = Query(30, ge=7, le=90), a=Depends(admin)):
+    """Activite quotidienne de la plateforme (inscriptions, estimations, questions au copilote)."""
+    debut = (datetime.now(timezone.utc) - timedelta(days=jours - 1)).date()
+    serie = {(debut + timedelta(days=i)).isoformat(): {"inscriptions": 0, "estimations": 0, "questions": 0}
+             for i in range(jours)}
+    requetes = (("inscriptions", "SELECT substr(cree_le,1,10) j, COUNT(*) n FROM users WHERE cree_le>=? GROUP BY j"),
+                ("estimations", "SELECT substr(cree_le,1,10) j, COUNT(*) n FROM estimations WHERE cree_le>=? GROUP BY j"),
+                ("questions", "SELECT substr(cree_le,1,10) j, COUNT(*) n FROM assistant_messages "
+                              "WHERE role='user' AND cree_le>=? GROUP BY j"))
+    with db() as con:
+        for cle, sql in requetes:
+            for r in con.execute(sql, (debut.isoformat(),)):
+                if r["j"] in serie:
+                    serie[r["j"]][cle] = r["n"]
+        usage = {cle: con.execute(f"SELECT COUNT(*) n FROM {t}").fetchone()["n"] for cle, t in (
+            ("estimations", "estimations"), ("conversations", "assistant_conversations"),
+            ("projets", "projets"), ("simulations", "simulations"), ("comparaisons", "comparaisons"),
+            ("documents", "documents_analyses"), ("rapports", "rapports"))}
+        actifs_7j = con.execute("SELECT COUNT(DISTINCT acteur_id) n FROM audit WHERE action='connexion' "
+                                "AND cree_le>=?", ((datetime.now(timezone.utc) - timedelta(days=7)).isoformat(),)
+                                ).fetchone()["n"]
+    return {"jours": [{"date": j, **v} for j, v in serie.items()], "usage": usage, "actifs_7j": actifs_7j}
 
 
 @app.patch("/admin/users/{uid}")
