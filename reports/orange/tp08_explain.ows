@@ -25,7 +25,14 @@
 	<annotations />
 	<thumbnail />
 	<node_properties>
-		<properties node_id="0" format="literal">{'source': 0, 'url': 'C:\\immo\\immo-estimator\\data\\prepare\\immobilier_orange.tab', 'recent_urls': ['C:\\immo\\immo-estimator\\data\\prepare\\immobilier_orange.tab']}</properties>
+		<properties node_id="0" format="pickle">gASVeQEAAAAAAAB9lCiMBnNvdXJjZZRLAIwDdXJslIw5QzpcaW1tb1xpbW1vLWVzdGltYXRvclxk
+YXRhXHByZXBhcmVcaW1tb2JpbGllcl9vcmFuZ2UudGFilIwLcmVjZW50X3VybHOUXZSMOUM6XGlt
+bW9caW1tby1lc3RpbWF0b3JcZGF0YVxwcmVwYXJlXGltbW9iaWxpZXJfb3JhbmdlLnRhYpRhjAth
+Y3RpdmVfcGF0aJSMHm9yYW5nZXdpZGdldC51dGlscy5maWxlZGlhbG9nc5SMClJlY2VudFBhdGiU
+k5QpgZR9lCiMB2Fic3BhdGiUjDlDOi9pbW1vL2ltbW8tZXN0aW1hdG9yL2RhdGEvcHJlcGFyZS9p
+bW1vYmlsaWVyX29yYW5nZS50YWKUjAZwcmVmaXiUTowHcmVscGF0aJROjAV0aXRsZZSMAJSMBXNo
+ZWV0lGgSjAtmaWxlX2Zvcm1hdJROdWKMEGNvbnRleHRfc2V0dGluZ3OUXZR1Lg==
+</properties>
 		<properties node_id="1" format="literal">{'sampling_type': 0, 'sampleSizePercentage': 75, 'use_seed': True, 'replacement': False, 'stratify': False}</properties>
 	</node_properties>
 	<session_state>

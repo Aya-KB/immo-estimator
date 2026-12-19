@@ -9,6 +9,7 @@
 Les fichiers sont relus avec orangecanvas.scheme.readwrite pour verifier qu'ils se parsent.
 """
 import os
+from orangewidget.utils.filedialogs import RecentPath
 
 from orangecanvas.registry import WidgetDescription
 from orangecanvas.scheme import Scheme, SchemeLink, SchemeNode
@@ -59,7 +60,9 @@ class Atelier:
 
 def fichier_et_echantillon(a):
     f = a.noeud(OWFile, 'Données simulées (2 000 biens)', (60, 250),
-                source=OWFile.LOCAL_FILE, url=TAB, recent_urls=[TAB])
+                source=OWFile.LOCAL_FILE, url=TAB, recent_urls=[TAB],
+                # en mode fichier, OWFile lit active_path (sinon il retombe sur iris.tab)
+                active_path=RecentPath(abspath=TAB.replace('\\', '/'), prefix=None, relpath=None, title=''))
     s = a.noeud(OWDataSampler, 'Data Sampler 75/25 (graine fixe)', (220, 250),
                 sampling_type=0, sampleSizePercentage=75, use_seed=True, replacement=False, stratify=False)
     a.lien(f, 'Data', s, 'Data')
