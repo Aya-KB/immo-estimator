@@ -64,7 +64,7 @@ BASE_DOCS = Path(__file__).resolve().parent.parent / "docs" / "assistant"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 journal = logging.getLogger("immo-api")   # jamais d'e-mail, de mot de passe ni de jeton
 
-VERSION_API = "2.9"
+VERSION_API = "2.9.1"
 HOTE = socket.gethostname()
 app = FastAPI(title="ImmoEstimator API", version=VERSION_API)
 app.add_middleware(CORSMiddleware, allow_origins=ORIGINES, allow_credentials=False,
@@ -182,13 +182,21 @@ def init_db():
                             ("avis", "INTEGER NOT NULL DEFAULT 0")):
             if col not in cols_msg:
                 con.execute(f"ALTER TABLE assistant_messages ADD COLUMN {col} {defaut}")
+        # le compte administrateur suit la configuration (ADMIN_EMAIL / ADMIN_PASSWORD) :
+        # cree s'il manque, sinon remis admin, actif et avec le mot de passe configure
         email, mdp = os.getenv("ADMIN_EMAIL"), os.getenv("ADMIN_PASSWORD")
-        if email and mdp and con.execute("SELECT 1 FROM users WHERE email=?",
-                                         (email.lower(),)).fetchone() is None:
-            con.execute("INSERT OR IGNORE INTO users(email,nom,mdp_hash,role,actif,cree_le) "
-                        "VALUES(?,?,?,?,1,?)",
-                        (email.lower(), "Administrateur", hacher(mdp), "admin", maintenant()))
-            journal.info("compte administrateur cree")
+        if email and mdp:
+            email = email.strip().lower()
+            ligne = con.execute("SELECT mdp_hash, role, actif FROM users WHERE email=?", (email,)).fetchone()
+            if ligne is None:
+                con.execute("INSERT OR IGNORE INTO users(email,nom,mdp_hash,role,actif,cree_le) "
+                            "VALUES(?,?,?,?,1,?)",
+                            (email, "Administrateur", hacher(mdp), "admin", maintenant()))
+                journal.info("compte administrateur cree")
+            elif ligne["role"] != "admin" or not ligne["actif"] or not verifier(mdp, ligne["mdp_hash"]):
+                con.execute("UPDATE users SET role='admin', actif=1, mdp_hash=? WHERE email=?",
+                            (ligne["mdp_hash"] if verifier(mdp, ligne["mdp_hash"]) else hacher(mdp), email))
+                journal.info("compte administrateur synchronise avec la configuration")
 
 
 # ---------- modele de production (exporte depuis le registre MLflow) ----------

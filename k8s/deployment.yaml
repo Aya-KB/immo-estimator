@@ -17,7 +17,7 @@ spec:
         runAsNonRoot: true
       containers:
       - name: api
-        image: immo-api:2.9
+        image: immo-api:2.9.1
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8000
