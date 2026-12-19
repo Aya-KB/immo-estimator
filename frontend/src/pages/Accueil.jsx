@@ -33,21 +33,6 @@ export default function Accueil() {
         </motion.div>
       </div>
     </motion.section>
-    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .2 }} className="mx-auto w-full max-w-3xl text-center">
-      <p className="text-xs font-bold uppercase tracking-[.25em] text-indigo-600">Copilote IA</p>
-      <h2 className="mt-1 font-serif text-2xl font-bold text-slate-900">Une question sur votre projet ?</h2>
-      <form onSubmit={(e) => { e.preventDefault(); const q = e.currentTarget.question.value.trim(); window.dispatchEvent(new CustomEvent('immo:copilote', { detail: { question: q } })); e.currentTarget.reset() }}
-        className="mt-4 flex items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-lg shadow-indigo-900/5 transition focus-within:border-indigo-300 focus-within:ring-4 focus-within:ring-indigo-50">
-        <span className="ml-2 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-amber-300 to-amber-500 text-indigo-950"><Icone nom="assistant" taille={18} /></span>
-        <input name="question" maxLength={2000} placeholder="Ex. : quels documents vérifier avant d’acheter ?" className="min-w-0 flex-1 bg-transparent px-2 py-2.5 text-sm outline-none placeholder:text-slate-400" />
-        <button className="rounded-xl bg-indigo-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-800">Demander</button>
-      </form>
-      <div className="mt-3 flex flex-wrap justify-center gap-2">
-        {['Comment comparer deux offres de crédit ?', 'Quelles étapes pour acheter au Maroc ?', 'Comment calculer un rendement locatif ?'].map((q) => (
-          <button key={q} onClick={() => window.dispatchEvent(new CustomEvent('immo:copilote', { detail: { question: q } }))} className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs text-slate-600 transition hover:border-indigo-300 hover:text-indigo-700">{q}</button>
-        ))}
-      </div>
-    </motion.section>
     <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[
       ['Estimations', resume?.estimations, 'repères enregistrés', 'estimer', '/suivi'],
       ['Favoris', resume?.favoris, 'biens mis de côté', 'bibliotheque', '/bibliotheque'],

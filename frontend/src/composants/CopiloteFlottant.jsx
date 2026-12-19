@@ -68,7 +68,7 @@ export default function CopiloteFlottant() {
   return <>
     <AnimatePresence>
       {ouvert && (
-        <div key="panneau" className="pointer-events-none fixed inset-x-0 bottom-16 z-50 flex justify-center px-4 lg:pl-[272px]">
+        <div key="panneau" className="pointer-events-none fixed bottom-24 right-4 z-50 flex justify-end sm:right-6">
         <motion.section role="dialog" aria-label="Copilote ImmoAI"
           initial={{ opacity: 0, y: 24, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 24, scale: 0.96 }}
           transition={{ type: 'spring', stiffness: 320, damping: 30 }}
@@ -126,12 +126,12 @@ export default function CopiloteFlottant() {
       )}
     </AnimatePresence>
 
-    <div className="pointer-events-none fixed inset-x-0 bottom-3 z-50 flex justify-center lg:pl-[272px]">
+    <div className="pointer-events-none fixed bottom-5 right-4 z-50 sm:right-6">
     <motion.button onClick={() => setOuvert((o) => !o)} aria-expanded={ouvert} aria-label={ouvert ? 'Fermer le copilote' : 'Ouvrir le copilote'}
       whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}
-      className="copilote-fab pointer-events-auto flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#0b1033] to-indigo-700 py-1 pl-1 pr-3 text-xs font-semibold text-white shadow-lg shadow-indigo-900/25">
-      <span className="grid h-6 w-6 place-items-center rounded-full bg-gradient-to-br from-amber-300 to-amber-500 text-indigo-950">
-        <Icone nom={ouvert ? 'fermer' : 'assistant'} taille={13} />
+      className="copilote-fab pointer-events-auto flex items-center gap-2 rounded-full bg-gradient-to-r from-[#0b1033] to-indigo-700 py-1.5 pl-1.5 pr-4 text-sm font-semibold text-white shadow-xl shadow-indigo-900/30 ring-2 ring-white">
+      <span className="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-amber-300 to-amber-500 text-indigo-950">
+        <Icone nom={ouvert ? 'fermer' : 'assistant'} taille={16} />
       </span>
       {ouvert ? 'Fermer' : 'Copilote IA'}
     </motion.button>
