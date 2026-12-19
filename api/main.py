@@ -61,7 +61,7 @@ BASE_DOCS = Path(__file__).resolve().parent.parent / "docs" / "assistant"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 journal = logging.getLogger("immo-api")   # jamais d'e-mail, de mot de passe ni de jeton
 
-VERSION_API = "2.4"
+VERSION_API = "2.5"
 HOTE = socket.gethostname()
 app = FastAPI(title="ImmoEstimator API", version=VERSION_API)
 app.add_middleware(CORSMiddleware, allow_origins=ORIGINES, allow_credentials=False,
@@ -320,6 +320,59 @@ def rechercher_documents(question, limite=4):
     if not extraits or extraits[0][0] < 2:
         return []
     return [{"document": n, "extrait": p} for _, n, p in extraits[:limite]]
+
+
+CAPACITES = ("• estimer un bien et expliquer son prix,\n"
+             "• vous guider pour un achat (documents, étapes, titre foncier),\n"
+             "• vous aider sur le crédit immobilier et la capacité d'emprunt,\n"
+             "• calculer un rendement locatif prudent.")
+
+
+def _sans_accents(t):
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFD", t.lower()) if unicodedata.category(c) != "Mn")
+
+
+def reponse_conversation(message, nom):
+    """Echanges courants (salutations, identite, remerciements) traites sans les guides.
+
+    Renvoie None des que le message contient une vraie question immobiliere : elle part
+    alors vers la recherche documentaire, meme si elle commence par « bonjour »."""
+    re = __import__("re")
+    t = " " + re.sub(r"[^a-z0-9 ]", " ", _sans_accents(message)) + " "
+    if rechercher_documents(message) or len(t.split()) > 12:
+        return None
+    a = lambda *mots: any(f" {m} " in t for m in mots)
+    prenom = (nom or "").split()[0] if nom else ""
+    salut = a("salut", "bonjour", "bonsoir", "hello", "hi", "hey", "coucou", "salam", "slm", "assalam", "bjr", "cc")
+    cava = a("ca va", "cv", "comment vas tu", "comment allez vous", "comment ca va", "labas", "la bas", "bien ou quoi")
+    qui = a("qui es tu", "tu es qui", "t es qui", "vous etes qui", "qui etes vous", "ton nom", "tu t appelles",
+            "presente toi", "c est quoi immoai", "tu es quoi", "es tu un robot", "es tu une ia")
+    aide = a("aide", "aide moi", "help", "que peux tu", "que sais tu", "tu fais quoi", "tu sers a quoi", "quoi faire")
+    merci = a("merci", "choukran", "shukran", "thanks", "top", "super", "parfait", "genial")
+    bye = a("au revoir", "bye", "bslama", "a bientot", "a plus", "bonne journee", "bonne soiree")
+    if not any([salut, cava, qui, aide, merci, bye]):
+        return None
+    morceaux = []
+    if salut:
+        morceaux.append(f"Bonjour {prenom} ! 👋" if prenom else "Bonjour ! 👋")
+    if cava:
+        morceaux.append("Je vais très bien, merci ! Et vous, comment avance votre projet immobilier ?")
+    if qui:
+        morceaux.append("Je suis le Copilote ImmoAI, l'assistant immobilier de la plateforme ImmoAI Maroc. "
+                        "Je réponds à partir de guides immobiliers vérifiés et je cite mes sources ; "
+                        "je ne remplace pas un notaire, une banque ou un agent immobilier.")
+    if aide or (salut and not (cava or qui)):
+        morceaux.append("Je peux vous aider à :\n" + CAPACITES + "\n\nPar exemple : « Quels documents vérifier avant un achat ? »")
+    if merci:
+        morceaux.append("Avec plaisir ! N'hésitez pas si vous avez une autre question sur votre projet.")
+    if bye:
+        morceaux.append("À bientôt, et bonne réussite pour votre projet immobilier !")
+    return "\n\n".join(morceaux)
+
+
+HORS_SUJET = ("Je suis spécialisé dans l'immobilier au Maroc, et je ne trouve pas cette information dans mes guides. "
+              "Je préfère ne pas l'inventer.\n\nJe peux en revanche vous aider à :\n" + CAPACITES)
 
 
 def appeler_groq(messages):
@@ -614,8 +667,11 @@ def discuter_assistant(q: QuestionAssistant, req: Request, u=Depends(utilisateur
         "Refuse poliment les questions sans lien immobilier. Ne fabrique aucun comparable, prix de marché, règle juridique ou conseil financier. "
         "Signale les données simulées et renvoie vers un professionnel pour les décisions juridiques/financières.")
     mode = "guides_locaux"
-    if not sources:
-        answer = "Je n’ai pas cette information dans les documents immobiliers dont je dispose. Je préfère ne pas l’inventer."
+    courant = reponse_conversation(q.message, u.get("nom")) if not sources else None
+    if courant:
+        answer, mode = courant, "conversation"
+    elif not sources:
+        answer = HORS_SUJET
         mode = "aucun_document"
     elif os.getenv("GROQ_API_KEY"):
         ctx = "\n\n".join("["+s["document"]+"] "+s["extrait"] for s in sources)

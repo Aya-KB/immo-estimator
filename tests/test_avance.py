@@ -115,3 +115,28 @@ def test_sensibilite_contient_la_valeur_du_bien():
         bien = dict(BIEN, surface=83, age=13, etage=7)
         r = client.post("/v1/estimate/sensibilite", json={"bien": bien, "variable": var}, headers=h).json()
         assert r["valeur_actuelle"] in [p["valeur"] for p in r["points"]]
+
+
+def _chat(h, message):
+    r = client.post("/v1/assistant/chat", headers=h, json={"message": message})
+    assert r.status_code == 200
+    return r.json()
+
+
+def test_copilote_repond_aux_salutations_et_a_son_identite():
+    client.post("/auth/register", json={"email": "aya@test.ma", "nom": "Aya", "mot_de_passe": "motdepasse-1"})
+    tok = client.post("/auth/login", json={"email": "aya@test.ma", "mot_de_passe": "motdepasse-1"}).json()["access_token"]
+    h = {"Authorization": "Bearer " + tok}
+    r = _chat(h, "salut")
+    assert r["mode"] == "conversation" and "Bonjour Aya" in r["reponse"] and r["sources"] == []
+    r = _chat(h, "Bonjour, ça va ?")
+    assert r["mode"] == "conversation" and "très bien" in r["reponse"]
+    r = _chat(h, "tu es qui ?")
+    assert r["mode"] == "conversation" and "Copilote ImmoAI" in r["reponse"]
+    assert _chat(h, "merci beaucoup")["mode"] == "conversation"
+
+
+def test_copilote_question_immobiliere_avec_salutation_va_aux_guides():
+    h = entetes("aya2@test.ma")
+    r = _chat(h, "Bonjour, quels documents vérifier avant un achat immobilier ?")
+    assert r["mode"] != "conversation" and r["sources"]

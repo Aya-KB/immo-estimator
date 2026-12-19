@@ -5,6 +5,7 @@ import { useAuth } from '../auth.jsx'
 import Logo from './Logo.jsx'
 import Skyline from './Skyline.jsx'
 import Icone from './Icone.jsx'
+import CopiloteFlottant from './CopiloteFlottant.jsx'
 
 // Navigation regroupee par intention de l'utilisateur
 const GROUPES = [
@@ -39,19 +40,20 @@ function Barre({ user, deconnecter, fermer }) {
         <Link to="/" onClick={fermer} aria-label="ImmoAI Maroc, accueil"><Logo clair taille={38} /></Link>
         {fermer && <button onClick={fermer} aria-label="Fermer le menu" className="rounded-lg p-2 text-indigo-200 hover:bg-white/10 lg:hidden"><Icone nom="fermer" /></button>}
       </div>
-      <nav className="relative flex-1 space-y-5 overflow-y-auto px-3 py-2" aria-label="Navigation principale">
-        {GROUPES.map((g) => (
-          <div key={g.titre || 'racine'}>
-            {g.titre && <p className="mb-1.5 px-3 text-[11px] font-bold uppercase tracking-[.18em] text-indigo-300/60">{g.titre}</p>}
-            <div className="space-y-0.5">{g.liens.map(([to, t, i]) => <Lien key={to} to={to} titre={t} icone={i} onClick={fermer} />)}</div>
-          </div>
-        ))}
+      <nav className="relative flex-1 space-y-4 overflow-y-auto px-3 py-2" aria-label="Navigation principale">
         <NavLink to="/assistant" onClick={fermer}
           className={({ isActive }) => 'brillance flex items-center gap-3 rounded-xl border px-3 py-3 text-sm font-semibold transition ' +
             (isActive ? 'border-amber-300/60 bg-amber-400/15 text-amber-200' : 'border-white/10 bg-gradient-to-r from-indigo-500/25 to-amber-400/10 text-white hover:border-amber-300/40')}>
           <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-amber-300 to-amber-500 text-indigo-950"><Icone nom="assistant" taille={17} /></span>
           <span>Copilote IA<span className="block text-[11px] font-normal text-indigo-200">Questions immobilières</span></span>
         </NavLink>
+        {GROUPES.map((g) => (
+          <div key={g.titre || 'racine'}>
+            {g.titre && <p className="mb-1.5 px-3 text-[11px] font-bold uppercase tracking-[.18em] text-indigo-300/60">{g.titre}</p>}
+            <div className="space-y-0.5">{g.liens.map(([to, t, i]) => <Lien key={to} to={to} titre={t} icone={i} onClick={fermer} />)}</div>
+          </div>
+        ))}
+
         {user.role === 'admin' && <div><p className="mb-1.5 px-3 text-[11px] font-bold uppercase tracking-[.18em] text-indigo-300/60">Plateforme</p><Lien to="/admin" titre="Administration" icone="admin" onClick={fermer} /></div>}
       </nav>
       <div className="relative m-3 rounded-2xl border border-white/10 bg-white/5 p-3 backdrop-blur">
@@ -117,11 +119,12 @@ export default function Layout() {
           <footer className="border-t border-slate-200/70 bg-white/60">
             <div className="mx-auto flex max-w-[1240px] flex-col gap-1 px-4 py-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-8">
               <span>© 2026 ImmoAI Maroc — projet MLOps</span>
-              <span>Repères indicatifs calculés sur des données simulées : ni expertise, ni annonce, ni promesse de prix.</span>
+              <span className="sm:pr-48">Repères indicatifs calculés sur des données simulées : ni expertise, ni annonce, ni promesse de prix.</span>
             </div>
           </footer>
         )}
       </div>
+      {!assistant && <CopiloteFlottant />}
     </div>
   )
 }

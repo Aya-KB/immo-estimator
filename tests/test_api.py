@@ -80,7 +80,8 @@ def test_assistant_retrouve_guides_et_refuse_hors_corpus(monkeypatch):
     hors_sujet = client.post("/v1/assistant/chat", headers=h,
                              json={"message": "Raconte-moi une recette de gâteau."})
     assert hors_sujet.status_code == 200
-    assert "Je n’ai pas cette information" in hors_sujet.json()["reponse"]
+    assert "ne pas l'inventer" in hors_sujet.json()["reponse"]
+    assert hors_sujet.json()["mode"] == "aucun_document"
     assert hors_sujet.json()["sources"] == []
 
 
