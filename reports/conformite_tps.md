@@ -8,11 +8,11 @@ Chaque ligne renvoie à une preuve exécutée. Données **simulées** (2 000 bie
 | TP02 pipeline | Fait | 3 étapes + quality gate (refus = code de sortie ≠ 0), `MLproject`, runs imbriqués |
 | TP03 MLflow | Fait | signature, alias production=v9 / staging=v10, retour arrière démontré |
 | TP04 DVC | Fait | pipeline DVC à 5 étapes (dont `valider`), `dvc exp`, tags Git `v1` `v2` `v3`, clone + `dvc pull` |
-| TP04bis Git | Fait | `scripts/tp04bis_git_lab.ps1` (branches, conflit, revert, bundle) |
+| TP04bis Git | Fait | `reports/tp04bis/` : `historique.txt`, `atelier.bundle` (vérifié), tableau Git ↔ DVC des 18 commandes |
 | TP05 AutoML/low-code | Fait | FLAML 3 budgets ; **Orange** : 6 learners, CV 5 plis + test (`reports/orange/resultats_orange.md`) |
 | TP06 AutoML déployé | Fait | H2O + FLAML servis, latences, panne ; comparés **chacun à la référence** (`reports/automl/automl_vs_reference.md`) |
 | TP07 workflows | Fait | Prefect : déploiement cron `0 6 * * 1`, worker, runs COMPLETED/FAILED ; Node-RED : bouton + surveillance + `alertes_tp07.log` |
-| TP08 XAI | Fait | SHAP, permutation, PDP/ICE, LIME, contrefactuel, Fairlearn, fiche modèle, garde-fou Prefect, Orange Explain, `influence_entrees.md` |
+| TP08 XAI | Fait | SHAP, permutation, PDP/ICE, LIME, contrefactuel, Fairlearn, fiche modèle, garde-fou Prefect, Orange Explain, H2O (`h2o_xai.md`), `influence_entrees.md` |
 | TP09 Kubernetes | Fait | API 2.3 (4 pods), front 2.2 (2 pods), mise à jour progressive, retour arrière, auto-réparation |
 | TP10 API sécurisée | Fait | `tp10-securite/bilan-tp10.md` : Flask 500 / FastAPI 422, charge, espion HTTP/HTTPS, dictionnaire, inondation, secrets Docker, non-root |
 | TP11 web/mobile | Fait | `tp11-applications/bilan-tp11.md` : Flask v1/v2, Django + historique, app Expo (5 situations), conteneur, CORS |

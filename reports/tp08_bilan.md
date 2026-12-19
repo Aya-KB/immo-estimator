@@ -34,3 +34,7 @@ La surface domine légitimement (prix simulé = surface × prix/m²) ; le seuil 
 ```
 
 Pour l'interface Orange, ouvrir `reports/orange/tp08_explain.ows` (voir `reports/orange/tp08_schema.md`) et conserver les captures locales.
+
+## Étape 13 — H2O AutoML expliqué
+
+`src/h2o_xai.py` → `reports/explainabilite/h2o_xai.md` et `h2o_shap.png`. Contributions SHAP natives d’H2O (log-prix) : BiasTerm + contributions = prédiction (14,1317 = 14,1317, soit 1 371 839 DH pour le bien témoin). Variable dominante : surface (56 % de l’importance H2O), comme en Python et dans Orange.

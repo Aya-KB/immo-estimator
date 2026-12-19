@@ -1,0 +1,10 @@
+﻿* 9689cdc (HEAD -> main, origin/main, origin/HEAD) docs: ajout depuis le clone
+* 4f466ee Revert "test: commit Ã  annuler"
+* edbcc7a test: commit Ã  annuler
+*   0ec9122 merge: rÃ©solution manuelle du conflit
+|\  
+| * f48a7ff (feature/conflit) feat: seuil candidat
+* | d114871 chore: seuil principal
+|/  
+* b368d69 (avance) feat: avance rapide
+* edcd00d (tag: v1) chore: premier commit atelier

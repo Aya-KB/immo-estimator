@@ -1,0 +1,33 @@
+* 05c93e7 (HEAD -> main) fix(orange): workflows chargent immobilier_orange.tab (et non iris) et Test on test data
+* 43a6900 (origin/main, origin/HEAD) fix(ci): cache pip sur requirements-api.txt et pyyaml pour la validation YAML
+* e0a8e3f perf: prechauffage SHAP au demarrage (explication 40 s -> 0,05 s), API 2.3, conformite TP a jour
+* cb4c5c9 perf: SHAP TreeExplainer (16 s -> 0,01 s), budget signale le plafond, version 2.2 deployee
+* efe59a4 feat(tp10): attaques HTTP/HTTPS, charge, secrets et non-root documentes ; sondes k8s tolerantes a la charge
+* 08e3792 feat: Orange (6 learners), Prefect cron + worker, Node-RED conforme, garde-fou XAI, TP11 Flask/Django/Expo, perf OMP + echauffement, presentation
+* 7c18c63 feat: fonctions avancees (fiabilite, diagnostic SHAP, sensibilite, budget, suivi, derive), CI/CD/CT, controle qualite des donnees
+* 1746920 (tag: v3) docs: bilans TP01-TP11, resultats, explicabilite, AutoML
+* b75f382 feat(front): pages estimer, simulateurs, assistant, marche, bibliotheque, profil, admin
+* e482c23 feat(api): espace utilisateur, assistant, rapports PDF, k8s et compose
+* d994972 docs: bilans TP01-TP11, resultats, explicabilite, AutoML
+* e629124 feat(pipeline): pipeline DVC 4 etapes, comparaison 11 modeles, AutoML, XAI, Prefect
+| * 9ed21ea dvc: commit experiment cbcf1535592f193bb646a6166a2e8957784a10facbf29b1cf25a75f24cdb0b5f
+|/  
+* e928f50 chore: etat du projet avant depot GitHub
+* 5a7116a feat(front): connexion, inscription, pages protegees, accueil anime
+* 8462f4c feat: frontend React compile dans Docker (nginx non-root)
+* c4a4b97 feat: frontend React (Vite, Tailwind, Framer Motion) avec rollup et esbuild WASM
+* 85faa9b feat: projet frontend React (Vite, Tailwind, Framer Motion)
+* 08e47b0 test: connexion admin dans le cluster
+* 22bf0f7 release: version 1.2 de l'API (mise a jour sans coupure et retour arriere demontres)
+* c5bfe5c feat: hote et version dans /health, client de test, API prete pour plusieurs pods
+* 63a344c feat: manifestes Kubernetes (Deployment, Service, PVC) et creation du Secret
+* 9a7451b feat: image Docker non-root de l'API, sans secret
+* c6c16c7 feat: API FastAPI avec JWT, roles, historique et administration
+* beb0533 (tag: v2) feat: registre, alias, retour arriere et explicabilite SHAP
+* 9d92a69 feat: pipeline en trois etapes avec regle de validation
+* cf867af feat: comparaison de 6 algorithmes dans MLflow
+* 4d12350 feat: fonction de nettoyage unique et exploration
+* a1adf31 (tag: v1) data: jeu immobilier simule v1 sous DVC
+* 36d1a75 data: quartiers dans le generateur
+* 2633959 data: generateur de donnees immobilieres simulees
+* b0ccf53 chore: structure initiale ImmoEstimator
