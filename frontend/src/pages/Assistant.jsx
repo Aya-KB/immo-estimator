@@ -333,7 +333,6 @@ export default function Assistant() {
                   <div className="rounded-2xl bg-amber-50 p-4"><p className="text-xs font-semibold uppercase tracking-wider text-amber-800">Vos échanges</p><p className="mt-1"><b>{aPropos.vos_statistiques.discussions}</b> discussions · <b>{aPropos.vos_statistiques.questions_posees}</b> questions</p></div>
                 </div>
                 <div><h3 className="font-semibold text-slate-900">Ce que je sais faire</h3><ul className="mt-2 space-y-1.5">{aPropos.capacites.map((c) => <li key={c} className="flex gap-2"><Icone nom="valider" taille={16} className="mt-0.5 shrink-0 text-emerald-600" />{c}</li>)}</ul></div>
-                <div><h3 className="font-semibold text-slate-900">Mes sources</h3><div className="mt-2 space-y-2">{aPropos.guides.map((g) => <div key={g.titre} className="flex items-start gap-3 rounded-xl border border-slate-200 p-3"><Icone nom="document" taille={18} className="mt-0.5 shrink-0 text-indigo-600" /><div><p className="font-medium text-slate-900">{g.titre}</p><p className="text-xs text-slate-500">{g.version}</p></div></div>)}</div></div>
                 <div><h3 className="font-semibold text-slate-900">Mes limites</h3><ul className="mt-2 list-inside list-disc space-y-1 text-slate-600">{aPropos.limites.map((l) => <li key={l}>{l}</li>)}</ul></div>
                 <p className="rounded-xl bg-slate-50 p-4 text-xs leading-5 text-slate-500"><b className="text-slate-700">Confidentialité.</b> {aPropos.confidentialite}</p>
               </div>

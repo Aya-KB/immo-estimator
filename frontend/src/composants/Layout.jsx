@@ -111,13 +111,13 @@ export default function Layout() {
         </header>
 
         <motion.main key={lieu.pathname} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}
-          className={'mx-auto w-full flex-1 ' + (assistant ? 'max-w-[1400px] px-3 py-4 sm:px-6' : 'max-w-[1240px] px-4 py-7 sm:px-8 sm:py-8')}>
+          className={'mx-auto w-full flex-1 ' + (assistant ? 'max-w-[1400px] px-3 py-4 sm:px-6' : 'max-w-[1240px] px-4 pt-7 pb-14 sm:px-8 sm:pt-8')}>
           <Outlet />
         </motion.main>
 
         {!assistant && (
           <footer className="border-t border-slate-200/70 bg-white/60">
-            <div className="mx-auto flex max-w-[1240px] flex-col gap-1 px-4 py-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+            <div className="mx-auto flex max-w-[1240px] flex-col gap-1 px-4 pt-5 pb-12 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-8">
               <span>© 2026 ImmoAI Maroc — projet MLOps</span>
               <span>Estimation immobilière intelligente</span>
             </div>
