@@ -4,10 +4,11 @@ import { useSearchParams } from 'react-router-dom'
 import { appel } from '../api.js'
 import BandeauPage from '../composants/BandeauPage.jsx'
 import ChoixQuartier from '../composants/ChoixQuartier.jsx'
+import CoutAchat from '../composants/CoutAchat.jsx'
 
 const fmt = (n) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(Number.isFinite(n) ? n : 0)
 const villes = ['Casablanca', 'Rabat', 'Marrakech', 'Tanger', 'Agadir', 'Fes', 'Meknes', 'Oujda', 'Kenitra', 'El Jadida']
-const ONGLETS = [['credit', 'Financement', 'Crédit et capacité d’emprunt'], ['rendement', 'Rentabilité locative', 'Rendement brut et net'], ['scenario', 'Et si ?', 'Prix d’un bien modifié']]
+const ONGLETS = [['cout', 'Coût total d’achat', 'Prix + frais de notaire et taxes'], ['credit', 'Financement', 'Crédit et capacité d’emprunt'], ['rendement', 'Rentabilité locative', 'Rendement brut et net'], ['scenario', 'Et si ?', 'Prix d’un bien modifié']]
 const champ = 'mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-slate-900 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-100'
 
 function Champ({ label, aide, ...props }) {
@@ -22,10 +23,10 @@ function Ligne({ label, valeur, fort }) {
 
 export default function Simulateurs() {
   const [params] = useSearchParams()
-  const [onglet, setOnglet] = useState(params.get('prix') ? 'credit' : 'credit')
+  const [onglet, setOnglet] = useState(ONGLETS.some(([id]) => id === params.get('onglet')) ? params.get('onglet') : 'cout')
   // financement
   const [prix, setPrix] = useState(Number(params.get('prix')) || 1200000)
-  const [apport, setApport] = useState(240000)
+  const [apport, setApport] = useState(params.get('prix') ? Math.round(Number(params.get('prix')) * 0.2) : 240000)
   const [taux, setTaux] = useState(4.5)
   const [annees, setAnnees] = useState(20)
   const [revenu, setRevenu] = useState(20000)
@@ -74,6 +75,8 @@ export default function Simulateurs() {
     <AnimatePresence mode="wait">
       <motion.div key={onglet} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.22 }}
         className="grid items-start gap-6 lg:grid-cols-[1fr_1.05fr]">
+        {onglet === 'cout' && <div className="lg:col-span-2"><CoutAchat prixInitial={Number(prix)} apportInitial={Number(apport)} onFinancer={(p, a) => { setPrix(p); setApport(a); setOnglet('credit') }} /></div>}
+
         {onglet === 'credit' && <>
           <Carte titre="Vos hypothèses">
             <div className="grid gap-4 sm:grid-cols-2">

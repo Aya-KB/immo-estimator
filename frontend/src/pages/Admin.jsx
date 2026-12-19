@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { appel } from '../api.js'
@@ -6,6 +6,7 @@ import { useAuth } from '../auth.jsx'
 import BandeauPage from '../composants/BandeauPage.jsx'
 import Derive from '../composants/Derive.jsx'
 import Icone from '../composants/Icone.jsx'
+import JournalAudit, { ExportsAdmin } from '../composants/JournalAudit.jsx'
 
 const fmt = (n) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(n || 0)
 const duree = (s) => (s >= 86400 ? `${Math.floor(s / 86400)} j ${Math.floor((s % 86400) / 3600)} h` : s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min` : `${Math.floor(s / 60)} min`)
@@ -32,12 +33,13 @@ export default function Admin() {
   const [erreur, setErreur] = useState('')
   const [message, setMessage] = useState('')
   const [occupe, setOccupe] = useState(false)
+  const [tour, setTour] = useState(0)
 
   const actualiser = useCallback(async () => {
     setErreur('')
     try {
       const [s, m, u] = await Promise.all([appel('/admin/stats'), appel('/admin/monitor'), appel('/admin/users')])
-      setStats(s); setMoniteur(m); setComptes(u)
+      setStats(s); setMoniteur(m); setComptes(u); setTour((t) => t + 1)
     } catch (e) { setErreur(e.message) }
   }, [])
   useEffect(() => { actualiser() }, [actualiser])
@@ -139,6 +141,15 @@ export default function Admin() {
           </tr>
         })}</tbody>
       </table>{!filtres.length && <p className="p-8 text-center text-sm text-slate-500">Aucun compte ne correspond.</p>}</div>
+    </Carte>
+
+    <Carte titre="Journal d’audit" icone="admin">
+      <p className="-mt-2 mb-4 text-sm text-slate-500">Connexions, refus, changements de rôle, suspensions, rechargements du modèle et exports : chaque action sensible est tracée, sans jamais enregistrer de mot de passe.</p>
+      <JournalAudit rafraichir={tour} />
+    </Carte>
+
+    <Carte titre="Exports" icone="document">
+      <ExportsAdmin onErreur={setErreur} onFait={() => setTour((t) => t + 1)} />
     </Carte>
 
     <Derive />

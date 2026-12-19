@@ -26,6 +26,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.commun import TYPES, VILLES, construire
+from api.exports import vers_csv, vers_xlsx
 
 
 def charger_env_local():
@@ -61,7 +62,7 @@ BASE_DOCS = Path(__file__).resolve().parent.parent / "docs" / "assistant"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 journal = logging.getLogger("immo-api")   # jamais d'e-mail, de mot de passe ni de jeton
 
-VERSION_API = "2.6"
+VERSION_API = "2.7"
 HOTE = socket.gethostname()
 app = FastAPI(title="ImmoEstimator API", version=VERSION_API)
 app.add_middleware(CORSMiddleware, allow_origins=ORIGINES, allow_credentials=False,
@@ -143,6 +144,12 @@ def init_db():
                 id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL,
                 estimation_id INTEGER, dossier_id INTEGER, contenu TEXT NOT NULL,
                 cree_le TEXT NOT NULL, modifie_le TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS audit(
+                id INTEGER PRIMARY KEY AUTOINCREMENT, cree_le TEXT NOT NULL,
+                acteur_id INTEGER, action TEXT NOT NULL, cible_id INTEGER,
+                details TEXT NOT NULL DEFAULT '', ip TEXT NOT NULL DEFAULT '',
+                succes INTEGER NOT NULL DEFAULT 1);
+            CREATE INDEX IF NOT EXISTS idx_audit_date ON audit(cree_le);
         """)
         colonnes = {r["name"] for r in con.execute("PRAGMA table_info(assistant_conversations)")}
         for col in ("epinglee", "favori"):            # migration sans perte des conversations
@@ -228,6 +235,34 @@ def ip(req):
 
 
 # ---------- schemas ----------
+ACTIONS_AUDIT = {
+    "inscription": "Création de compte", "connexion": "Connexion",
+    "connexion_refusee": "Connexion refusée", "profil_modifie": "Profil modifié",
+    "mot_de_passe_modifie": "Mot de passe modifié", "role_modifie": "Rôle modifié",
+    "compte_suspendu": "Compte suspendu", "compte_reactive": "Compte réactivé",
+    "modele_recharge": "Modèle rechargé", "export_historique": "Export de l'historique",
+    "export_admin": "Export administrateur",
+}
+
+
+def masquer_email(email):
+    """Garde juste assez pour reconnaitre un compte : ya***@gmail.com."""
+    nom, _, domaine_mail = (email or "").partition("@")
+    return (nom[:2] + "***@" + domaine_mail) if domaine_mail else "***"
+
+
+def auditer(action, acteur_id=None, cible_id=None, details="", req=None, succes=True):
+    """Trace une action sensible. Jamais de mot de passe ni de jeton dans les details."""
+    try:
+        with db() as con:
+            con.execute("INSERT INTO audit(cree_le,acteur_id,action,cible_id,details,ip,succes) "
+                        "VALUES(?,?,?,?,?,?,?)",
+                        (maintenant(), acteur_id, action, cible_id, details[:300],
+                         ip(req)[3:] if req is not None else "", int(succes)))
+    except sqlite3.Error:
+        journal.warning("audit non enregistre : %s", action)
+
+
 class Inscription(BaseModel):
     model_config = ConfigDict(extra="forbid")
     email: str = Field(max_length=120, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -605,6 +640,7 @@ def inscription(i: Inscription, req: Request):
     except sqlite3.IntegrityError:
         raise HTTPException(409, "un compte existe deja avec cet e-mail")
     journal.info("inscription user_id=%s", uid)
+    auditer("inscription", uid, uid, req=req)
     return {"id": uid, "message": "compte cree"}
 
 
@@ -615,8 +651,12 @@ def connexion(c: Connexion, req: Request):
         u = con.execute("SELECT * FROM users WHERE email=?", (c.email.lower(),)).fetchone()
     ok = verifier(c.mot_de_passe, u["mdp_hash"] if u else FAUX_HASH)
     if u is None or not ok or not u["actif"]:
+        motif = "compte inconnu" if u is None else ("compte suspendu" if ok else "mot de passe incorrect")
+        auditer("connexion_refusee", None, u["id"] if u else None,
+                f"{masquer_email(c.email)} · {motif}", req, succes=False)
         raise HTTPException(401, "identifiants invalides")   # meme message dans tous les cas
     journal.info("connexion user_id=%s", u["id"])
+    auditer("connexion", u["id"], u["id"], req=req)
     return {"access_token": creer_jeton(u), "token_type": "bearer", "role": u["role"],
             "nom": u["nom"], "expire_dans_s": DUREE_JETON_MIN * 60}
 
@@ -627,7 +667,7 @@ def moi(u=Depends(utilisateur)):
 
 
 @app.patch("/auth/me")
-def modifier_profil(m: ProfilModif, u=Depends(utilisateur)):
+def modifier_profil(m: ProfilModif, req: Request, u=Depends(utilisateur)):
     changements = m.model_dump(exclude_none=True)
     if not changements:
         raise HTTPException(422, "aucune modification fournie")
@@ -652,6 +692,9 @@ def modifier_profil(m: ProfilModif, u=Depends(utilisateur)):
     except sqlite3.IntegrityError:
         raise HTTPException(409, "un compte utilise deja cet e-mail")
     journal.info("profil modifie user_id=%s", u["id"])
+    champs = sorted({"mot de passe" if k == "mdp_hash" else k for k in changements})
+    auditer("mot_de_passe_modifie" if champs == ["mot de passe"] else "profil_modifie",
+            u["id"], u["id"], "champs : " + ", ".join(champs), req)
     return public(maj)
 
 
@@ -1059,11 +1102,12 @@ def lister_users(a=Depends(admin)):
 
 
 @app.patch("/admin/users/{uid}")
-def modifier_user(uid: int, m: Modif, a=Depends(admin)):
+def modifier_user(uid: int, m: Modif, req: Request, a=Depends(admin)):
     if uid == a["id"] and (m.actif is False or m.role == "user"):
         raise HTTPException(400, "vous ne pouvez pas retirer vos propres droits")
     with db() as con:
-        if con.execute("SELECT 1 FROM users WHERE id=?", (uid,)).fetchone() is None:
+        avant = con.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
+        if avant is None:
             raise HTTPException(404, "utilisateur introuvable")
         if m.actif is not None:
             con.execute("UPDATE users SET actif=? WHERE id=?", (int(m.actif), uid))
@@ -1071,6 +1115,10 @@ def modifier_user(uid: int, m: Modif, a=Depends(admin)):
             con.execute("UPDATE users SET role=? WHERE id=?", (m.role, uid))
         u = con.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
     journal.info("admin user_id=%s a modifie user_id=%s", a["id"], uid)
+    if m.actif is not None and bool(m.actif) != bool(avant["actif"]):
+        auditer("compte_reactive" if m.actif else "compte_suspendu", a["id"], uid, req=req)
+    if m.role is not None and m.role != avant["role"]:
+        auditer("role_modifie", a["id"], uid, f"{avant['role']} → {m.role}", req)
     return public(u)
 
 
@@ -1120,8 +1168,9 @@ def supervision(a=Depends(admin)):
 
 
 @app.post("/admin/model/reload")
-def recharger(a=Depends(admin)):
+def recharger(req: Request, a=Depends(admin)):
     charger_modele()
+    auditer("modele_recharge", a["id"], details=MODELE["version"], req=req)
     journal.info("modele recharge par user_id=%s : %s", a["id"], MODELE["version"])
     return {"version_modele": MODELE["version"]}
 
@@ -1351,3 +1400,120 @@ def a_propos_assistant(u=Depends(utilisateur)):
         "guides": guides,
         "vos_statistiques": {"discussions": nb_conv, "questions_posees": nb_msg},
     }
+
+
+# ---------- exports (CSV / Excel) et journal d'audit ----------
+COLONNES_ESTIMATIONS = [
+    ("id", "N°"), ("date", "Date"), ("ville", "Ville"), ("type_bien", "Type de bien"),
+    ("surface", "Surface (m²)"), ("chambres", "Chambres"), ("age", "Âge (ans)"),
+    ("standing", "Standing du quartier (1-10)"), ("etage", "Étage"), ("jardin", "Jardin"),
+    ("parking", "Parking"), ("piscine", "Piscine"), ("prix", "Prix estimé (DH)"),
+    ("bas", "Fourchette basse (DH)"), ("haut", "Fourchette haute (DH)"),
+    ("prix_m2", "Prix au m² (DH)"), ("version_modele", "Version du modèle"),
+]
+
+
+def _ligne_export(r):
+    e = json.loads(r["entrees"])
+    oui = lambda v: "oui" if v else "non"
+    return {"id": r["id"], "date": r["cree_le"][:19].replace("T", " "), "ville": r["ville"],
+            "type_bien": r["type_bien"], "surface": e.get("surface"), "chambres": e.get("chambres"),
+            "age": e.get("age"), "standing": e.get("score_quartier"), "etage": e.get("etage"),
+            "jardin": oui(e.get("jardin")), "parking": oui(e.get("parking")),
+            "piscine": oui(e.get("piscine")), "prix": r["prix"], "bas": r["bas"], "haut": r["haut"],
+            "prix_m2": round(r["prix"] / e["surface"]) if e.get("surface") else None,
+            "version_modele": r["version_modele"]}
+
+
+def _fichier(colonnes, lignes, format_, nom, feuille):
+    horodatage = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M")
+    if format_ == "xlsx":
+        corps = vers_xlsx(colonnes, lignes, feuille)
+        type_ = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    else:
+        corps, type_ = vers_csv(colonnes, lignes), "text/csv; charset=utf-8"
+    return Response(corps, media_type=type_, headers={
+        "Content-Disposition": f'attachment; filename="{nom}-{horodatage}.{format_}"',
+        "Cache-Control": "no-store"})
+
+
+@app.get("/v1/history/export")
+def exporter_historique(req: Request, format: Literal["csv", "xlsx"] = "xlsx", u=Depends(utilisateur)):
+    """Toutes les estimations de l'utilisateur connecte, et seulement les siennes."""
+    with db() as con:
+        rows = con.execute("SELECT * FROM estimations WHERE user_id=? ORDER BY id DESC", (u["id"],)).fetchall()
+    auditer("export_historique", u["id"], u["id"], f"{len(rows)} estimation(s) · {format}", req)
+    return _fichier(COLONNES_ESTIMATIONS, [_ligne_export(r) for r in rows], format,
+                    "immoai-mes-estimations", "Mes estimations")
+
+
+@app.get("/admin/export/{jeu}")
+def exporter_admin(jeu: Literal["estimations", "utilisateurs", "audit"], req: Request,
+                   format: Literal["csv", "xlsx"] = "xlsx", a=Depends(admin)):
+    with db() as con:
+        if jeu == "estimations":
+            rows = con.execute("SELECT * FROM estimations ORDER BY id DESC").fetchall()
+            colonnes = [("user_id", "Utilisateur n°")] + COLONNES_ESTIMATIONS
+            lignes = [dict(_ligne_export(r), user_id=r["user_id"]) for r in rows]
+        elif jeu == "utilisateurs":
+            rows = con.execute(
+                "SELECT u.*, COUNT(e.id) nb, MAX(e.cree_le) derniere FROM users u "
+                "LEFT JOIN estimations e ON e.user_id=u.id GROUP BY u.id ORDER BY u.id").fetchall()
+            colonnes = [("id", "N°"), ("nom", "Nom"), ("email", "E-mail"), ("role", "Rôle"),
+                        ("statut", "Statut"), ("cree_le", "Inscrit le"), ("nb", "Estimations"),
+                        ("derniere", "Dernière estimation")]
+            lignes = [{"id": r["id"], "nom": r["nom"], "email": r["email"], "role": r["role"],
+                       "statut": "actif" if r["actif"] else "suspendu",
+                       "cree_le": r["cree_le"][:19].replace("T", " "), "nb": r["nb"],
+                       "derniere": (r["derniere"] or "")[:19].replace("T", " ")} for r in rows]
+        else:
+            colonnes = [("date", "Date"), ("action", "Action"), ("acteur", "Auteur"),
+                        ("cible", "Compte concerné"), ("details", "Détails"), ("ip", "Adresse IP"),
+                        ("resultat", "Résultat")]
+            lignes = [{**x, "resultat": "succès" if x["succes"] else "échec"} for x in _lire_audit(con, 5000)]
+    auditer("export_admin", a["id"], details=f"{jeu} · {len(lignes)} ligne(s) · {format}", req=req)
+    return _fichier(colonnes, lignes, format, f"immoai-{jeu}", jeu.capitalize())
+
+
+def _lire_audit(con, limite, action=None, echecs=False):
+    filtres, params = [], []
+    if action:
+        filtres.append("a.action=?"); params.append(action)
+    if echecs:
+        filtres.append("a.succes=0")
+    where = ("WHERE " + " AND ".join(filtres)) if filtres else ""
+    rows = con.execute(
+        "SELECT a.*, ua.nom acteur_nom, ua.email acteur_email, uc.nom cible_nom, uc.email cible_email "
+        "FROM audit a LEFT JOIN users ua ON ua.id=a.acteur_id LEFT JOIN users uc ON uc.id=a.cible_id "
+        f"{where} ORDER BY a.id DESC LIMIT ?", (*params, limite)).fetchall()
+    return [{"id": r["id"], "date": r["cree_le"][:19].replace("T", " "), "code": r["action"],
+             "action": ACTIONS_AUDIT.get(r["action"], r["action"]),
+             "acteur": f"{r['acteur_nom']} ({r['acteur_email']})" if r["acteur_nom"] else "—",
+             "cible": f"{r['cible_nom']} ({r['cible_email']})" if r["cible_nom"] else "",
+             "details": r["details"], "ip": r["ip"], "succes": bool(r["succes"])} for r in rows]
+
+
+@app.get("/admin/audit")
+def journal_audit(limite: int = Query(100, ge=1, le=1000), action: Optional[str] = None,
+                  echecs: bool = False, a=Depends(admin)):
+    if action is not None and action not in ACTIONS_AUDIT:
+        raise HTTPException(422, "action inconnue")
+    depuis = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat(timespec="seconds")
+    with db() as con:
+        evenements = _lire_audit(con, limite, action, echecs)
+        compteurs = con.execute("SELECT action, COUNT(*) n FROM audit WHERE cree_le>=? GROUP BY action",
+                                (depuis,)).fetchall()
+        refus_ip = con.execute(
+            "SELECT ip, COUNT(*) n FROM audit WHERE action='connexion_refusee' AND cree_le>=? "
+            "GROUP BY ip HAVING n>=5 ORDER BY n DESC", (depuis,)).fetchall()
+    c = {r["action"]: r["n"] for r in compteurs}
+    return {"evenements": evenements,
+            "actions": [{"code": k, "libelle": v} for k, v in ACTIONS_AUDIT.items()],
+            "dernieres_24h": {"total": sum(c.values()), "connexions": c.get("connexion", 0),
+                              "refus": c.get("connexion_refusee", 0),
+                              "actions_admin": sum(c.get(k, 0) for k in (
+                                  "role_modifie", "compte_suspendu", "compte_reactive",
+                                  "modele_recharge", "export_admin"))},
+            "alertes": [{"ip": r["ip"] or "inconnue", "refus": r["n"],
+                         "message": f"{r['n']} connexions refusées en 24 h depuis cette adresse"}
+                        for r in refus_ip]}

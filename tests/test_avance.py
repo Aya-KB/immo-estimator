@@ -176,3 +176,60 @@ def test_a_propos_du_copilote():
     d = client.get("/v1/assistant/about", headers=h).json()
     assert d["nom"] == "Copilote ImmoAI" and len(d["guides"]) == 3 and d["limites"] and d["confidentialite"]
     assert client.get("/v1/assistant/about").status_code == 401
+
+
+def _admin():
+    r = client.post("/auth/login", json={"email": "admin@test.ma", "mot_de_passe": "motdepasse-admin"})
+    return {"Authorization": "Bearer " + r.json()["access_token"]}
+
+
+def test_export_historique_csv_et_xlsx_limite_a_ses_biens():
+    import io
+    import zipfile
+    h, autre = entetes("x1@test.ma"), entetes("x2@test.ma")
+    client.post("/v1/estimate", json=BIEN, headers=h)
+    client.post("/v1/estimate", json=dict(BIEN, ville="Rabat"), headers=autre)
+    r = client.get("/v1/history/export?format=csv", headers=h)
+    assert r.status_code == 200 and "attachment" in r.headers["content-disposition"]
+    texte = r.content.decode("utf-8-sig").splitlines()
+    assert texte[0].startswith("N°;Date;Ville") and len(texte) == 2 and "Casablanca" in texte[1]
+    x = client.get("/v1/history/export?format=xlsx", headers=h)
+    z = zipfile.ZipFile(io.BytesIO(x.content))
+    feuille = z.read("xl/worksheets/sheet1.xml").decode()
+    assert "Casablanca" in feuille and "Rabat" not in feuille and "autoFilter" in feuille
+    assert client.get("/v1/history/export").status_code in (401, 403)
+
+
+def test_export_neutralise_les_formules():
+    from api.exports import vers_csv
+    assert "'=SOMME(A1)" in vers_csv([("a", "A")], [{"a": "=SOMME(A1)"}]).decode("utf-8-sig")
+
+
+def test_audit_trace_les_actions_sensibles_sans_secret():
+    h = entetes("au1@test.ma")
+    client.post("/auth/login", json={"email": "au1@test.ma", "mot_de_passe": "mauvais-mdp"})
+    ha = _admin()
+    uid = client.get("/auth/me", headers=h).json()["id"]
+    client.patch(f"/admin/users/{uid}", json={"actif": False}, headers=ha)
+    client.patch(f"/admin/users/{uid}", json={"actif": True}, headers=ha)
+    assert client.get("/admin/audit", headers=h).status_code == 403
+    j = client.get("/admin/audit?limite=200", headers=ha).json()
+    codes = [e["code"] for e in j["evenements"]]
+    for code in ("inscription", "connexion", "connexion_refusee", "compte_suspendu", "compte_reactive"):
+        assert code in codes
+    refus = next(e for e in j["evenements"] if e["code"] == "connexion_refusee")
+    assert refus["succes"] is False and "au***@test.ma" in refus["details"]
+    assert "mauvais-mdp" not in str(j) and "motdepasse" not in str(j)
+    seuls_echecs = client.get("/admin/audit?echecs=true", headers=ha).json()["evenements"]
+    assert seuls_echecs and all(not e["succes"] for e in seuls_echecs)
+    assert client.get("/admin/audit?action=inconnue", headers=ha).status_code == 422
+
+
+def test_export_admin_reserve_et_trace():
+    h, ha = entetes("ad1@test.ma"), _admin()
+    assert client.get("/admin/export/utilisateurs", headers=h).status_code == 403
+    r = client.get("/admin/export/utilisateurs?format=csv", headers=ha)
+    assert r.status_code == 200 and "ad1@test.ma" in r.content.decode("utf-8-sig")
+    assert client.get("/admin/export/audit?format=xlsx", headers=ha).status_code == 200
+    assert client.get("/admin/export/autre", headers=ha).status_code == 422
+    assert any(e["code"] == "export_admin" for e in client.get("/admin/audit", headers=ha).json()["evenements"])

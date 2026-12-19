@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { appel } from '../api.js'
+import { appel, telechargerFichier } from '../api.js'
 import Icone from '../composants/Icone.jsx'
 import BandeauPage from '../composants/BandeauPage.jsx'
 
@@ -10,6 +10,12 @@ const jour = (d) => new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', mo
 export default function Suivi() {
   const [data, setData] = useState(null)
   const [erreur, setErreur] = useState('')
+  const [export_, setExport] = useState('')
+  async function exporter(format) {
+    setExport(format); setErreur('')
+    try { await telechargerFichier(`/v1/history/export?format=${format}`, `immoai-mes-estimations.${format}`) }
+    catch (e) { setErreur(e.message) } finally { setExport('') }
+  }
   const charger = () => appel('/v1/history/suivi').then(setData).catch((e) => setErreur(e.message))
   useEffect(() => { charger() }, [])
   async function supprimer(ids, quoi) {
@@ -21,6 +27,13 @@ export default function Suivi() {
 
   return <div className="space-y-7">
     <BandeauPage surtitre="Mon espace" titre="Suivi de mes estimations" texte="Chaque bien que vous avez estimé est regroupé, avec l’historique de ses repères et une réestimation par le modèle actuel." />
+    {data && data.biens.length > 0 && <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+      <div><p className="font-semibold text-slate-900">{data.biens.length} bien(s) suivi(s)</p><p className="text-xs text-slate-500">Téléchargez toutes vos estimations : caractéristiques, prix, fourchette, prix au m² et version du modèle.</p></div>
+      <div className="flex gap-2">
+        {[['xlsx', 'Excel', 'bg-emerald-600 text-white hover:bg-emerald-700'], ['csv', 'CSV', 'border border-slate-200 text-slate-700 hover:bg-slate-50']].map(([f, l, c]) =>
+          <button key={f} onClick={() => exporter(f)} disabled={!!export_} className={'inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:opacity-60 ' + c}><Icone nom="document" taille={16} />{export_ === f ? 'Préparation…' : 'Exporter en ' + l}</button>)}
+      </div>
+    </div>}
     {erreur && <p role="alert" className="rounded-xl bg-rose-50 p-4 text-rose-700">{erreur}</p>}
     {data && data.biens.length === 0 && <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-slate-500">Aucune estimation pour l’instant. Estimez un bien pour commencer son suivi.</p>}
     <div className="grid gap-5 lg:grid-cols-2">{data?.biens.map((b, i) => {

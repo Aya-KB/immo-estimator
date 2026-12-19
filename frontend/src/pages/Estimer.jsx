@@ -59,7 +59,8 @@ export default function Estimer() {
         <p className="mt-4 max-w-3xl text-xs leading-5 text-indigo-100">La fourchette reprend le 80e percentile des erreurs relatives observées lors de l’évaluation du modèle. Elle ne garantit pas le prix d’une transaction. Modèle {resultat.version_modele} · données d’entraînement simulées.</p>
         <button onClick={() => telechargerFichier(`/v1/reports/estimations/${resultat.id}.pdf`, `immoai-estimation-${resultat.id}.pdf`).catch((e) => setErreur(e.message))} className="mt-5 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-indigo-800">Télécharger le rapport PDF</button>
         <button onClick={() => appel(`/v1/favoris/${resultat.id}`, { methode: 'POST' }).then(() => setFavori('Ajouté à vos favoris.')).catch((e) => setFavori(e.statut === 409 ? 'Déjà dans vos favoris.' : e.message))} className="ml-3 mt-5 rounded-xl border border-white/40 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/10">★ Ajouter aux favoris</button>
-        <Link to={`/simulateurs?prix=${resultat.prix}`} className="ml-3 mt-5 inline-block rounded-xl border border-white/40 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/10">Simuler le financement →</Link>
+        <Link to={`/simulateurs?prix=${resultat.prix}&onglet=credit`} className="ml-3 mt-5 inline-block rounded-xl border border-white/40 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/10">Simuler le financement →</Link>
+        <Link to={`/simulateurs?prix=${resultat.prix}&onglet=cout`} className="ml-3 mt-5 inline-block rounded-xl border border-white/40 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/10">Coût total avec frais →</Link>
         {favori && <p className="mt-3 text-sm text-indigo-100">{favori}</p>}
       </section>
       <section className="grid gap-5 lg:grid-cols-2">
