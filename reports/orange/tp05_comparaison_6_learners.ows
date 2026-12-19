@@ -31,7 +31,7 @@
 	<annotations />
 	<thumbnail />
 	<node_properties>
-		<properties node_id="0" format="pickle">gASV2AEAAAAAAAB9lCiMC2FjdGl2ZV9wYXRolIweb3Jhbmdld2lkZ2V0LnV0aWxzLmZpbGVkaWFs
+		<properties node_id="0" format="pickle">gASV5wQAAAAAAAB9lCiMC2FjdGl2ZV9wYXRolIweb3Jhbmdld2lkZ2V0LnV0aWxzLmZpbGVkaWFs
 b2dzlIwKUmVjZW50UGF0aJSTlCmBlH2UKIwHYWJzcGF0aJSMOUM6L2ltbW8vaW1tby1lc3RpbWF0
 b3IvZGF0YS9wcmVwYXJlL2ltbW9iaWxpZXJfb3JhbmdlLnRhYpSMBnByZWZpeJROjAdyZWxwYXRo
 lE6MBXRpdGxllIwAlIwFc2hlZXSUaAyMC2ZpbGVfZm9ybWF0lE51YowSY29udHJvbEFyZWFWaXNp
@@ -39,7 +39,21 @@ YmxllIiMC3JlY2VudF91cmxzlF2UjDlDOlxpbW1vXGltbW8tZXN0aW1hdG9yXGRhdGFccHJlcGFy
 ZVxpbW1vYmlsaWVyX29yYW5nZS50YWKUYYwTc2F2ZWRXaWRnZXRHZW9tZXRyeZROjAtzaGVldF9u
 YW1lc5R9lIwGc291cmNllEsAjAN1cmyUjDlDOlxpbW1vXGltbW8tZXN0aW1hdG9yXGRhdGFccHJl
 cGFyZVxpbW1vYmlsaWVyX29yYW5nZS50YWKUjA1kb21haW5fZWRpdG9ylH2UjAtfX3ZlcnNpb25f
-X5RLAowQY29udGV4dF9zZXR0aW5nc5RdlHUu
+X5RLAowQY29udGV4dF9zZXR0aW5nc5RdlIwVb3Jhbmdld2lkZ2V0LnNldHRpbmdzlIwHQ29udGV4
+dJSTlCmBlH2UKIwGdmFsdWVzlH2UKIwJdmFyaWFibGVzlF2UaBl9lGglXZQoXZQojAdzdXJmYWNl
+lIwUT3JhbmdlLmRhdGEudmFyaWFibGWUjBJDb250aW51b3VzVmFyaWFibGWUk5RLAGgMiGVdlCiM
+CGNoYW1icmVzlGgtSwBoDIhlXZQojA5zY29yZV9xdWFydGllcpRoLUsAaAyIZV2UKIwDYWdllGgt
+SwBoDIhlXZQojAVldGFnZZRoLUsAaAyIZV2UKIwGamFyZGlulGgtSwBoDIhlXZQojAdwYXJraW5n
+lGgtSwBoDIhlXZQojAdwaXNjaW5llGgtSwBoDIhlXZQojAV2aWxsZZRoK4wQRGlzY3JldGVWYXJp
+YWJsZZSTlEsAjFRDYXNhYmxhbmNhLCBSYWJhdCwgTWFycmFrZWNoLCBUYW5nZXIsIEFnYWRpciwg
+RmVzLCBNZWtuZXMsIE91amRhLCBLZW5pdHJhLCBFbCBKYWRpZGGUiWVdlCiMCXR5cGVfYmllbpRo
+P0sAjChhcHBhcnRlbWVudCwgbWFpc29uLCBzdHVkaW8sIHZpbGxhLCByaWFklIllXZQojARwcml4
+lGgtSwFoDIhlZXNoG0sCdYwKYXR0cmlidXRlc5QoaCpLAoaUaC9LAoaUaDFLAoaUaDNLAoaUaDVL
+AoaUaDdLAoaUaDlLAoaUaDtLAoaUaD1dlCiMCkNhc2FibGFuY2GUjAVSYWJhdJSMCU1hcnJha2Vj
+aJSMBlRhbmdlcpSMBkFnYWRpcpSMA0Zlc5SMBk1la25lc5SMBU91amRhlIwHS2VuaXRyYZSMCUVs
+IEphZGlkYZRlhpRoQl2UKIwLYXBwYXJ0ZW1lbnSUjAZtYWlzb26UjAZzdHVkaW+UjAV2aWxsYZSM
+BHJpYWSUZYaUdJSMBW1ldGFzlCmMCmNsYXNzX3ZhcnOUaEVLAoaUhZSMEm1vZGlmaWVkX3Zhcmlh
+Ymxlc5RdlHViYXUu
 </properties>
 		<properties node_id="1" format="literal">{'compatibility_mode': True, 'controlAreaVisible': True, 'number_of_folds': 10, 'replacement': False, 'sampleSizeNumber': 1, 'sampleSizePercentage': 75, 'sampleSizeSqlPercentage': 0.1, 'sampleSizeSqlTime': 1, 'sampling_type': 0, 'savedWidgetGeometry': b'\x01\xd9\xd0\xcb\x00\x03\x00\x00\x00\x00\x02\x0c\x00\x00\x00h\x00\x00\x02\xf3\x00\x00\x02\x1a\x00\x00\x02\r\x00\x00\x00\x86\x00\x00\x02\xf2\x00\x00\x02\x19\x00\x00\x00\x00\x00\x00\x00\x00\x05\x00\x00\x00\x02\r\x00\x00\x00\x86\x00\x00\x02\xf2\x00\x00\x02\x19', 'selectedFold': 1, 'sql_dl': False, 'stratify': False, 'use_seed': True, '__version__': 2}</properties>
 		<properties node_id="2" format="literal">{'autocommit': True, 'controlAreaVisible': True, 'savedWidgetGeometry': None, 'storedsettings': {'name': '', 'preprocessors': [('orange.preprocess.scale', {'method': 2})]}, '__version__': 2}</properties>
@@ -49,7 +63,7 @@ X5RLAowQY29udGV4dF9zZXR0aW5nc5RdlHUu
 		<properties node_id="6" format="literal">{'auto_apply': True, 'class_weight': False, 'controlAreaVisible': True, 'index_output': 0, 'learner_name': '', 'max_depth': 3, 'max_features': 5, 'min_samples_split': 5, 'n_estimators': 100, 'savedWidgetGeometry': None, 'use_max_depth': False, 'use_max_features': False, 'use_min_samples_split': True, 'use_random_state': True, '__version__': 1}</properties>
 		<properties node_id="7" format="literal">{'auto_apply': True, 'controlAreaVisible': True, 'learner_name': '', 'method_index': 0, 'savedWidgetGeometry': None, 'catgb_editor': {'colsample_bylevel': 1, 'lambda_index': 55, 'learning_rate': 0.3, 'max_depth': 6, 'n_estimators': 100, 'random_state': True}, 'gb_editor': {'learning_rate': 0.1, 'max_depth': 3, 'min_samples_split': 2, 'n_estimators': 100, 'random_state': True, 'subsample': 1}, 'xgb_editor': {'colsample_bylevel': 1, 'colsample_bynode': 1, 'colsample_bytree': 1, 'lambda_index': 53, 'learning_rate': 0.3, 'max_depth': 6, 'n_estimators': 100, 'random_state': True, 'subsample': 1}, 'xgbrf_editor': {'colsample_bylevel': 1, 'colsample_bynode': 1, 'colsample_bytree': 1, 'lambda_index': 53, 'learning_rate': 0.3, 'max_depth': 6, 'n_estimators': 100, 'random_state': True, 'subsample': 1}, '__version__': 1}</properties>
 		<properties node_id="8" format="literal">{'C': 1.0, 'auto_apply': True, 'coef0': 1.0, 'controlAreaVisible': True, 'degree': 3, 'epsilon': 0.1, 'gamma': 0.0, 'kernel_type': 2, 'learner_name': '', 'limit_iter': True, 'max_iter': 100, 'nu': 0.5, 'nu_C': 1.0, 'savedWidgetGeometry': None, 'svm_type': 0, 'tol': 0.001, '__version__': 2}</properties>
-		<properties node_id="9" format="pickle">gASVcQIAAAAAAAB9lCiMFGNvbXBhcmlzb25fY3JpdGVyaW9ulEsAjBJjb250cm9sQXJlYVZpc2li
+		<properties node_id="9" format="pickle">gASV5wMAAAAAAAB9lCiMFGNvbXBhcmlzb25fY3JpdGVyaW9ulEsAjBJjb250cm9sQXJlYVZpc2li
 bGWUiIwNY3Zfc3RyYXRpZmllZJSIjAduX2ZvbGRzlEsCjAluX3JlcGVhdHOUSwOMCnJlc2FtcGxp
 bmeUSwWMBHJvcGWURz+5mZmZmZmajAtzYW1wbGVfc2l6ZZRLCYwTc2F2ZWRXaWRnZXRHZW9tZXRy
 eZRDQgHZ0MsAAwAAAAAA+QAAAEIAAAQGAAACQAAAAPoAAABgAAAEBQAAAj8AAAAAAAAAAAUAAAAA
@@ -60,7 +74,13 @@ aW9ulIiMBlJlY2FsbJSIjAJGMZSIjANBVUOUiIwHTG9nTG9zc5SJjAtTcGVjaWZpY2l0eZSJjBdN
 YXR0aGV3c0NvcnJDb2VmZmljaWVudJSIjANNU0WUiIwEUk1TRZSIjANNQUWUiIwETUFQRZSIjAVT
 TUFQRZSIjAJSMpSIjAZDVlJNU0WUiYwPQ2x1c3RlcmluZ1Njb3JllIiMClNpbGhvdWV0dGWUiIwX
 QWRqdXN0ZWRNdXR1YWxJbmZvU2NvcmWUiHVzjAtfX3ZlcnNpb25fX5RLBIwQY29udGV4dF9zZXR0
-aW5nc5RdlHUu
+aW5nc5RdlIwVb3Jhbmdld2lkZ2V0LnNldHRpbmdzlIwHQ29udGV4dJSTlCmBlH2UKIwGdmFsdWVz
+lH2UKIwPY2xhc3Nfc2VsZWN0aW9ulIwhKE5vbmUsIHNob3cgYXZlcmFnZSBvdmVyIGNsYXNzZXMp
+lEr/////hpSMDGZvbGRfZmVhdHVyZZROSv7///+GlIwVZm9sZF9mZWF0dXJlX3NlbGVjdGVklIlK
+/v///4aUaA19lGgoSwR1jAphdHRyaWJ1dGVzlCiMB3N1cmZhY2WUSwKGlIwIY2hhbWJyZXOUSwKG
+lIwOc2NvcmVfcXVhcnRpZXKUSwKGlIwDYWdllEsChpSMBWV0YWdllEsChpSMBmphcmRpbpRLAoaU
+jAdwYXJraW5nlEsChpSMB3Bpc2NpbmWUSwKGlIwFdmlsbGWUSwGGlIwJdHlwZV9iaWVulEsBhpR0
+lIwFbWV0YXOUKYwKY2xhc3NfdmFyc5SMBHByaXiUSwKGlIWUdWJhdS4=
 </properties>
 		<properties node_id="10" format="literal">{'auto_save': False, 'controlAreaVisible': True, 'filter': 'Pickled model (*.pkcls)', 'savedWidgetGeometry': None, 'stored_name': 'immo_orange_canvas.pkcls', 'stored_path': '', '__version__': 1}</properties>
 	</node_properties>

@@ -16,7 +16,7 @@ Test and Score en mode « Test on test data ». kNN et SVM reçoivent une normal
 | Tree (prof. 10) | 0.8882 | 531 925 | 296 513 |
 | SVM (RBF, normalisé) | -0.0818 | 1 654 631 | 921 649 |
 
-Meilleur learner : **Gradient Boosting (300)**. Durée totale d'évaluation : 26.6 s.
+Meilleur learner : **Gradient Boosting (300)**. Durée totale d'évaluation : 10.2 s.
 
 ## Validation croisée 5 plis (jeu d'apprentissage uniquement)
 
