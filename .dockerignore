@@ -5,8 +5,7 @@ data
 mlartifacts
 mlflow.db
 tests
-frontend/node_modules
-frontend/dist
+frontend
 .git
 **/__pycache__
 models/model.pkl
