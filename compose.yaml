@@ -31,7 +31,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    image: immo-front:2.3
+    image: immo-front:2.4
     restart: unless-stopped
     depends_on:
       immo-api:
