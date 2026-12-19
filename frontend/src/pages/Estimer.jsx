@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { appel, telechargerFichier } from '../api.js'
 import Sensibilite from '../composants/Sensibilite.jsx'
 import Fiabilite from '../composants/Fiabilite.jsx'
+import BandeauPage from '../composants/BandeauPage.jsx'
 
 const villes = ['Casablanca', 'Rabat', 'Marrakech', 'Tanger', 'Agadir', 'Fes', 'Meknes', 'Oujda', 'Kenitra', 'El Jadida']
 const monnaie = (n) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(n)
@@ -39,7 +40,7 @@ export default function Estimer() {
   ] : []
 
   return <div className="mx-auto max-w-5xl space-y-7">
-    <header><p className="text-sm font-semibold uppercase tracking-widest text-indigo-700">Estimation immobilière</p><h1 className="mt-2 font-serif text-3xl font-bold">Estimez votre bien au Maroc</h1><p className="mt-2 max-w-2xl text-slate-500">Renseignez ses caractéristiques pour obtenir un repère indicatif en dirhams. L’estimation est enregistrée dans votre historique.</p></header>
+    <BandeauPage surtitre="Estimation immobilière" titre="Estimez votre bien au Maroc" texte="Renseignez ses caractéristiques pour obtenir un repère indicatif en dirhams. L’estimation est enregistrée dans votre historique." />
     <form onSubmit={envoyer} className="grid gap-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:grid-cols-2">
       <label className="text-sm font-medium">Ville<select value={bien.ville} onChange={(e) => maj('ville', e.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 p-3">{villes.map((v) => <option key={v}>{v}</option>)}</select></label>
       <label className="text-sm font-medium">Type de bien<select value={bien.type_bien} onChange={(e) => maj('type_bien', e.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 p-3">{['appartement', 'maison', 'studio', 'villa', 'riad'].map((v) => <option key={v}>{v}</option>)}</select></label>

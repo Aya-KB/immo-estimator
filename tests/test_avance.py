@@ -107,3 +107,11 @@ def test_budget_signale_le_plafond_de_la_grille():
     h = entetes("b2@test.ma")
     villes = client.get("/v1/budget/potentiel?budget=50000000", headers=h).json()["villes"]
     assert all(v["au_plafond"] for v in villes if v["accessible"])
+
+
+def test_sensibilite_contient_la_valeur_du_bien():
+    h = entetes("s3@test.ma")
+    for var in ["surface", "age", "etage"]:
+        bien = dict(BIEN, surface=83, age=13, etage=7)
+        r = client.post("/v1/estimate/sensibilite", json={"bien": bien, "variable": var}, headers=h).json()
+        assert r["valeur_actuelle"] in [p["valeur"] for p in r["points"]]

@@ -61,7 +61,7 @@ BASE_DOCS = Path(__file__).resolve().parent.parent / "docs" / "assistant"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 journal = logging.getLogger("immo-api")   # jamais d'e-mail, de mot de passe ni de jeton
 
-VERSION_API = "2.3"
+VERSION_API = "2.4"
 HOTE = socket.gethostname()
 app = FastAPI(title="ImmoEstimator API", version=VERSION_API)
 app.add_middleware(CORSMiddleware, allow_origins=ORIGINES, allow_credentials=False,
@@ -1046,9 +1046,11 @@ class DemandeSensibilite(BaseModel):
 def grille(variable, d):
     if variable == "surface":
         bas, haut = max(10, d["surface"] * 0.5), min(2000, d["surface"] * 1.6)
-        return sorted({int(round(x)) for x in np.linspace(bas, haut, 15)})
-    return {"age": list(range(0, 61, 5)), "score_quartier": list(range(1, 11)),
+        # la valeur du bien fait toujours partie de la grille (point de repere sur la courbe)
+        return sorted({int(round(x)) for x in np.linspace(bas, haut, 15)} | {int(round(d["surface"]))})
+    base = {"age": list(range(0, 61, 5)), "score_quartier": list(range(1, 11)),
             "etage": list(range(0, 11)), "chambres": list(range(1, 9))}.get(variable, [0, 1])
+    return sorted(set(base) | {int(d[variable])})
 
 
 @app.post("/v1/estimate/sensibilite")

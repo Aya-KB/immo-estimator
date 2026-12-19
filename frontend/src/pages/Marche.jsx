@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { appel } from '../api.js'
+import BandeauPage from '../composants/BandeauPage.jsx'
 
 const points = [
   { ville: 'Tanger', x: 56, y: 12 }, { ville: 'Oujda', x: 89, y: 27 }, { ville: 'Kenitra', x: 48, y: 30 },
@@ -14,7 +15,7 @@ export default function Marche() {
   const selection = data?.villes?.find((v) => v.ville === ville) || null
 
   return <div className="space-y-6">
-    <header><p className="text-sm font-semibold uppercase tracking-widest text-indigo-700">Données de démonstration</p><h1 className="mt-2 font-serif text-3xl font-bold">Repères par ville</h1><p className="mt-2 max-w-3xl text-slate-500">Explorez les dix villes présentes dans le jeu de données pédagogique. Aucun bien comparable ni aucune annonce n’est affiché.</p></header>
+    <BandeauPage surtitre="Données de démonstration" titre="Repères par ville" texte="Explorez les dix villes présentes dans le jeu de données pédagogique. Aucun bien comparable ni aucune annonce n’est affiché." />
     {erreur && <p role="alert" className="rounded-xl bg-rose-50 p-4 text-rose-700">{erreur}</p>}
     <div className="grid gap-6 xl:grid-cols-[1.1fr_.9fr]">
       <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"><div className="flex items-start justify-between gap-4"><div><h2 className="font-serif text-xl font-bold">Carte interactive</h2><p className="mt-1 text-xs text-slate-500">Sélectionnez une ville pour afficher son repère synthétique.</p></div><span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-800">10 villes</span></div>

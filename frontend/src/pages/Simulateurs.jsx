@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { appel } from '../api.js'
+import BandeauPage from '../composants/BandeauPage.jsx'
 
 const fmt = (n) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(n)
 const villes = ['Casablanca', 'Rabat', 'Marrakech', 'Tanger', 'Agadir', 'Fes', 'Meknes', 'Oujda', 'Kenitra', 'El Jadida']
@@ -23,7 +24,7 @@ export default function Simulateurs() {
   }
 
   return <div className="mx-auto max-w-6xl space-y-8">
-    <header><p className="text-sm font-semibold uppercase tracking-widest text-indigo-700">Outils de projection</p><h1 className="mt-2 font-serif text-3xl font-bold">Simulateurs immobiliers</h1><p className="mt-2 text-slate-500">Explorez des hypothèses financières sans les confondre avec une offre ou une transaction.</p></header>
+    <BandeauPage surtitre="Outils de projection" titre="Simulateurs immobiliers" texte="Explorez des hypothèses financières sans les confondre avec une offre ou une transaction." />
 
     <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"><div><p className="text-xs font-bold uppercase tracking-wider text-indigo-700">What-if</p><h2 className="mt-1 font-serif text-2xl font-bold">Et si le bien avait d’autres caractéristiques ?</h2><p className="mt-2 max-w-3xl text-sm text-slate-500">Modifiez les valeurs et recalculez une estimation ponctuelle. Cette prévisualisation n’est pas enregistrée dans votre historique.</p></div>
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { appel } from '../api.js'
+import BandeauPage from '../composants/BandeauPage.jsx'
 
 const fmt = (n) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(n)
 const types = ['appartement', 'maison', 'studio', 'villa', 'riad']
@@ -22,7 +23,7 @@ export default function Budget() {
   const graph = data?.villes.filter((v) => v.accessible).map((v) => ({ ville: v.ville, surface: v.surface_max, hors: v.hors_domaine })) || []
 
   return <div className="mx-auto max-w-6xl space-y-7">
-    <header><p className="text-sm font-semibold uppercase tracking-widest text-indigo-700">Projet d’achat</p><h1 className="mt-2 font-serif text-3xl font-bold">Que puis-je viser avec mon budget ?</h1><p className="mt-2 max-w-3xl text-slate-500">Le modèle calcule, ville par ville, la surface accessible pour un bien « type ». Ce sont des profils simulés, pas des annonces disponibles.</p></header>
+    <BandeauPage surtitre="Projet d’achat" titre="Que puis-je viser avec mon budget ?" texte="Le modèle calcule, ville par ville, la surface accessible pour un bien « type ». Ce sont des profils simulés, pas des annonces disponibles." />
     <form onSubmit={calculer} className="grid gap-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:grid-cols-2 lg:grid-cols-5">
       <label className="text-sm font-medium lg:col-span-2">Budget (DH)<input type="number" min={100000} max={100000000} step={50000} required value={budget} onChange={(e) => setBudget(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 p-3" /><span className="mt-1 block text-xs text-slate-500">{fmt(Number(budget) || 0)} DH</span></label>
       <label className="text-sm font-medium">Type de bien<select value={type} onChange={(e) => setType(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 p-3">{types.map((t) => <option key={t}>{t}</option>)}</select></label>
