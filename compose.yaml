@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: immo-api:2.4
+    image: immo-api:2.6
     restart: unless-stopped
     environment:
       JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET dans .env}
@@ -31,7 +31,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    image: immo-front:2.4
+    image: immo-front:2.6
     restart: unless-stopped
     depends_on:
       immo-api:

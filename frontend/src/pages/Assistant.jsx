@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { motion } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
 import { appel } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import { Embleme } from '../composants/Logo.jsx'
@@ -34,6 +34,28 @@ export default function Assistant() {
   const [search, setSearch] = useState('')
   const messageListRef = useRef(null)
   const { user } = useAuth()
+  const [filtre, setFiltre] = useState('toutes')
+  const [menuId, setMenuId] = useState(null)
+  const [renommageId, setRenommageId] = useState(null)
+  const [nouveauTitre, setNouveauTitre] = useState('')
+  const [aPropos, setAPropos] = useState(null)
+
+  async function modifierDiscussion(id, corps) {
+    setError('')
+    try {
+      const maj = await appel(`/v1/assistant/conversations/${id}`, { methode: 'PATCH', corps })
+      setHistory((h) => h.map((x) => (x.id === id ? { ...x, ...maj } : x))
+        .sort((a, b) => (b.epinglee - a.epinglee) || String(b.modifie_le).localeCompare(String(a.modifie_le))))
+    } catch (e) { setError(e.message) }
+  }
+  async function validerRenommage(id) {
+    const t = nouveauTitre.trim()
+    setRenommageId(null)
+    if (t) await modifierDiscussion(id, { titre: t })
+  }
+  async function ouvrirAPropos() {
+    try { setAPropos(await appel('/v1/assistant/about')) } catch (e) { setError(e.message) }
+  }
 
   useEffect(() => {
     let active = true
@@ -128,8 +150,10 @@ export default function Assistant() {
   }
 
   const filteredHistory = history.filter((item) =>
-    item.titre?.toLocaleLowerCase().includes(search.toLocaleLowerCase()),
+    item.titre?.toLocaleLowerCase().includes(search.toLocaleLowerCase()) && (filtre === 'toutes' || item.favori),
   )
+  const epinglees = filteredHistory.filter((x) => x.epinglee)
+  const autres = filteredHistory.filter((x) => !x.epinglee)
 
   const initiale = user?.nom?.slice(0, 1)?.toUpperCase() || '?'
   return (
@@ -147,21 +171,63 @@ export default function Assistant() {
               className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100" />
           </label>
         </div>
-        <p className="px-5 pb-2 text-[11px] font-bold uppercase tracking-[.16em] text-slate-400">Historique</p>
-        <div className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3 pb-3">
-          {filteredHistory.map((item) => (
-            <div key={item.id} className={'group flex items-center rounded-xl transition ' + (item.id === conversationId ? 'bg-white shadow-sm ring-1 ring-indigo-100' : 'hover:bg-white')}>
-              <button type="button" onClick={() => loadConversation(item.id)} className="flex min-w-0 flex-1 items-center gap-2.5 p-2.5 text-left text-sm text-slate-700">
-                <span className={'h-2 w-2 shrink-0 rounded-full ' + (item.id === conversationId ? 'bg-indigo-600' : 'bg-slate-300')} />
-                <span className="truncate">{item.titre}</span>
-              </button>
-              <button type="button" onClick={() => deleteConversation(item.id)} aria-label={`Supprimer ${item.titre}`}
-                className="mr-1 rounded-lg p-1.5 text-slate-300 opacity-0 transition hover:bg-rose-50 hover:text-rose-600 group-hover:opacity-100 focus:opacity-100">
-                <Icone nom="corbeille" taille={15} />
-              </button>
+        <div className="mx-4 mb-2 grid grid-cols-2 rounded-xl bg-slate-200/60 p-1 text-xs font-semibold">
+          {[['toutes', 'Toutes'], ['favoris', 'Favoris']].map(([v, l]) => (
+            <button key={v} onClick={() => setFiltre(v)} className={'flex items-center justify-center gap-1.5 rounded-lg py-1.5 transition ' + (filtre === v ? 'bg-white text-indigo-800 shadow-sm' : 'text-slate-500 hover:text-slate-800')}>
+              {v === 'favoris' && <Icone nom="etoile" taille={13} />}{l}
+            </button>
+          ))}
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3" onClick={() => setMenuId(null)}>
+          {[['Épinglées', epinglees], ['Récentes', autres]].map(([titreSection, elements]) => !!elements.length && (
+            <div key={titreSection} className="mb-2">
+              <p className="flex items-center gap-1.5 px-2 pb-1 pt-2 text-[11px] font-bold uppercase tracking-[.16em] text-slate-400">
+                {titreSection === 'Épinglées' && <Icone nom="epingle" taille={12} />}{titreSection}
+              </p>
+              {elements.map((item) => (
+                <div key={item.id} className={'group relative flex items-center rounded-xl transition ' + (item.id === conversationId ? 'bg-white shadow-sm ring-1 ring-indigo-100' : 'hover:bg-white')}>
+                  {renommageId === item.id ? (
+                    <form className="flex flex-1 items-center gap-1 p-1.5" onSubmit={(e) => { e.preventDefault(); validerRenommage(item.id) }}>
+                      <input autoFocus value={nouveauTitre} maxLength={80} onChange={(e) => setNouveauTitre(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Escape' && setRenommageId(null)} onBlur={() => validerRenommage(item.id)}
+                        className="min-w-0 flex-1 rounded-lg border border-indigo-300 bg-white px-2 py-1.5 text-sm outline-none ring-2 ring-indigo-100" />
+                      <button className="rounded-lg p-1.5 text-indigo-700 hover:bg-indigo-50" aria-label="Valider le nouveau nom"><Icone nom="valider" taille={16} /></button>
+                    </form>
+                  ) : (
+                    <button type="button" onClick={() => loadConversation(item.id)} className="flex min-w-0 flex-1 items-center gap-2.5 p-2.5 text-left text-sm text-slate-700">
+                      <span className={'h-2 w-2 shrink-0 rounded-full ' + (item.id === conversationId ? 'bg-indigo-600' : 'bg-slate-300')} />
+                      <span className="truncate">{item.titre}</span>
+                      {item.favori && <Icone nom="etoile" taille={13} className="shrink-0 fill-amber-400 text-amber-500" />}
+                    </button>
+                  )}
+                  {renommageId !== item.id && (
+                    <button type="button" aria-label={`Actions pour ${item.titre}`} onClick={(e) => { e.stopPropagation(); setMenuId(menuId === item.id ? null : item.id) }}
+                      className={'mr-1 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 ' + (menuId === item.id ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus:opacity-100')}>
+                      <Icone nom="points" taille={18} />
+                    </button>
+                  )}
+                  <AnimatePresence>
+                    {menuId === item.id && (
+                      <motion.div initial={{ opacity: 0, scale: 0.95, y: -4 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }}
+                        onClick={(e) => e.stopPropagation()}
+                        className="absolute right-1 top-10 z-20 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-xl">
+                        {[
+                          ['crayon', 'Renommer', () => { setRenommageId(item.id); setNouveauTitre(item.titre); setMenuId(null) }],
+                          ['epingle', item.epinglee ? 'Désépingler' : 'Épingler', () => { modifierDiscussion(item.id, { epinglee: !item.epinglee }); setMenuId(null) }],
+                          ['etoile', item.favori ? 'Retirer des favoris' : 'Ajouter aux favoris', () => { modifierDiscussion(item.id, { favori: !item.favori }); setMenuId(null) }],
+                        ].map(([icone, libelle, action]) => (
+                          <button key={libelle} onClick={action} className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"><Icone nom={icone} taille={16} className="text-slate-400" />{libelle}</button>
+                        ))}
+                        <div className="my-1 border-t border-slate-100" />
+                        <button onClick={() => { setMenuId(null); deleteConversation(item.id) }} className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm text-rose-600 hover:bg-rose-50"><Icone nom="corbeille" taille={16} />Supprimer</button>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              ))}
             </div>
           ))}
-          {!filteredHistory.length && <p className="px-3 py-6 text-center text-sm text-slate-400">Aucune conversation pour l’instant</p>}
+          {!filteredHistory.length && <p className="px-3 py-6 text-center text-sm text-slate-400">{filtre === 'favoris' ? 'Aucune discussion en favori' : 'Aucune conversation pour l’instant'}</p>}
         </div>
         <div className="m-3 flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-500">
           <Icone nom="document" taille={16} className="text-indigo-500" />
@@ -179,7 +245,7 @@ export default function Assistant() {
               En ligne · {status?.configure ? 'IA connectée aux guides' : 'Réponses tirées des guides locaux'}
             </p>
           </div>
-          <span className="hidden rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 sm:inline-flex">Immobilier · Maroc</span>
+          <button onClick={ouvrirAPropos} className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-indigo-300 hover:text-indigo-700"><Icone nom="info" taille={15} />À propos</button>
         </header>
 
         <div ref={messageListRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-8" aria-live="polite">
@@ -249,6 +315,32 @@ export default function Assistant() {
           <p className="mt-2 text-center text-[11px] text-slate-400">Entrée pour envoyer · Maj+Entrée pour aller à la ligne · Informations générales, à confirmer auprès d’un professionnel</p>
         </form>
       </section>
+      <AnimatePresence>
+        {aPropos && (
+          <motion.div className="fixed inset-0 z-[60] grid place-items-center bg-slate-950/50 p-4 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setAPropos(null)}>
+            <motion.div role="dialog" aria-label="À propos du Copilote" onClick={(e) => e.stopPropagation()}
+              initial={{ y: 24, scale: 0.97 }} animate={{ y: 0, scale: 1 }} exit={{ y: 24, scale: 0.97 }}
+              className="max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white shadow-2xl">
+              <div className="flex items-center gap-4 bg-gradient-to-r from-[#0b1033] to-indigo-800 p-6 text-white">
+                <Embleme taille={56} />
+                <div className="flex-1"><p className="text-xs font-bold uppercase tracking-[.25em] text-amber-300">À propos</p><h2 className="font-serif text-2xl font-bold">{aPropos.nom}</h2><p className="text-sm text-indigo-200">Version {aPropos.version}</p></div>
+                <button onClick={() => setAPropos(null)} aria-label="Fermer" className="rounded-lg p-2 hover:bg-white/10"><Icone nom="fermer" /></button>
+              </div>
+              <div className="space-y-6 p-6 text-sm text-slate-700">
+                <p className="leading-6">{aPropos.description}</p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-2xl bg-indigo-50 p-4"><p className="text-xs font-semibold uppercase tracking-wider text-indigo-700">Moteur</p><p className="mt-1">{aPropos.moteur}</p></div>
+                  <div className="rounded-2xl bg-amber-50 p-4"><p className="text-xs font-semibold uppercase tracking-wider text-amber-800">Vos échanges</p><p className="mt-1"><b>{aPropos.vos_statistiques.discussions}</b> discussions · <b>{aPropos.vos_statistiques.questions_posees}</b> questions</p></div>
+                </div>
+                <div><h3 className="font-semibold text-slate-900">Ce que je sais faire</h3><ul className="mt-2 space-y-1.5">{aPropos.capacites.map((c) => <li key={c} className="flex gap-2"><Icone nom="valider" taille={16} className="mt-0.5 shrink-0 text-emerald-600" />{c}</li>)}</ul></div>
+                <div><h3 className="font-semibold text-slate-900">Mes sources</h3><div className="mt-2 space-y-2">{aPropos.guides.map((g) => <div key={g.titre} className="flex items-start gap-3 rounded-xl border border-slate-200 p-3"><Icone nom="document" taille={18} className="mt-0.5 shrink-0 text-indigo-600" /><div><p className="font-medium text-slate-900">{g.titre}</p><p className="text-xs text-slate-500">{g.version}</p></div></div>)}</div></div>
+                <div><h3 className="font-semibold text-slate-900">Mes limites</h3><ul className="mt-2 list-inside list-disc space-y-1 text-slate-600">{aPropos.limites.map((l) => <li key={l}>{l}</li>)}</ul></div>
+                <p className="rounded-xl bg-slate-50 p-4 text-xs leading-5 text-slate-500"><b className="text-slate-700">Confidentialité.</b> {aPropos.confidentialite}</p>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

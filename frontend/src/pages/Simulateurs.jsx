@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useSearchParams } from 'react-router-dom'
 import { appel } from '../api.js'
 import BandeauPage from '../composants/BandeauPage.jsx'
+import ChoixQuartier from '../composants/ChoixQuartier.jsx'
 
 const fmt = (n) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(Number.isFinite(n) ? n : 0)
 const villes = ['Casablanca', 'Rabat', 'Marrakech', 'Tanger', 'Agadir', 'Fes', 'Meknes', 'Oujda', 'Kenitra', 'El Jadida']
@@ -139,8 +140,9 @@ export default function Simulateurs() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block text-sm font-medium text-slate-700">Ville<select value={base.ville} onChange={(e) => change('ville', e.target.value)} className={champ}>{villes.map((v) => <option key={v}>{v}</option>)}</select></label>
                 <label className="block text-sm font-medium text-slate-700">Type de bien<select value={base.type_bien} onChange={(e) => change('type_bien', e.target.value)} className={champ}>{['appartement', 'maison', 'studio', 'villa', 'riad'].map((v) => <option key={v}>{v}</option>)}</select></label>
-                {[['surface', 'Surface (m²)', 10, 2000], ['chambres', 'Chambres', 1, 15], ['score_quartier', 'Indice de quartier (1–10)', 1, 10], ['etage', 'Étage', 0, 60], ['age', 'Âge (années)', 0, 150]].map(([k, l, min, max]) => <Champ key={k} label={l} min={min} max={max} required value={base[k]} onChange={(e) => change(k, e.target.value)} />)}
+                {[['surface', 'Surface (m²)', 10, 2000], ['chambres', 'Chambres', 1, 15], ['etage', 'Étage', 0, 60], ['age', 'Âge (années)', 0, 150]].map(([k, l, min, max]) => <Champ key={k} label={l} min={min} max={max} required value={base[k]} onChange={(e) => change(k, e.target.value)} />)}
               </div>
+              <ChoixQuartier valeur={base.score_quartier} onChange={(v) => change('score_quartier', v)} />
               <div className="flex flex-wrap gap-2">
                 {['jardin', 'parking', 'piscine'].map((k) => <label key={k} className={'cursor-pointer rounded-full border px-4 py-2 text-sm transition ' + (base[k] ? 'border-indigo-600 bg-indigo-50 text-indigo-800' : 'border-slate-200 text-slate-600 hover:border-indigo-300')}><input type="checkbox" className="sr-only" checked={Boolean(base[k])} onChange={(e) => change(k, e.target.checked ? 1 : 0)} />{base[k] ? '✓ ' : '+ '}{k[0].toUpperCase() + k.slice(1)}</label>)}
               </div>

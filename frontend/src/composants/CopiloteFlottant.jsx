@@ -26,6 +26,7 @@ export default function CopiloteFlottant() {
   const [occupe, setOccupe] = useState(false)
   const [erreur, setErreur] = useState('')
   const liste = useRef(null)
+  const [aEnvoyer, setAEnvoyer] = useState(null)
   const champ = useRef(null)
 
   useEffect(() => {
@@ -37,6 +38,13 @@ export default function CopiloteFlottant() {
         .catch(() => { sessionStorage.removeItem(CLE); setConversationId(null) })
     }
   }, [ouvert]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const ouvrir = (e) => { setOuvert(true); if (e.detail?.question) setAEnvoyer(e.detail.question) }
+    window.addEventListener('immo:copilote', ouvrir)
+    return () => window.removeEventListener('immo:copilote', ouvrir)
+  }, [])
+  useEffect(() => { if (aEnvoyer && ouvert) { envoyer(aEnvoyer); setAEnvoyer(null) } }, [aEnvoyer, ouvert]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { liste.current?.scrollTo({ top: liste.current.scrollHeight, behavior: 'smooth' }) }, [messages])
 
@@ -60,10 +68,11 @@ export default function CopiloteFlottant() {
   return <>
     <AnimatePresence>
       {ouvert && (
+        <div key="panneau" className="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex justify-center px-4 lg:pl-[272px]">
         <motion.section role="dialog" aria-label="Copilote ImmoAI"
           initial={{ opacity: 0, y: 24, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 24, scale: 0.96 }}
           transition={{ type: 'spring', stiffness: 320, damping: 30 }}
-          className="fixed bottom-24 right-4 z-50 flex h-[min(620px,calc(100dvh-8rem))] w-[min(410px,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl shadow-indigo-950/25 sm:right-6">
+          className="pointer-events-auto flex h-[min(620px,calc(100dvh-8rem))] w-[min(460px,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl shadow-indigo-950/25">
           <header className="flex items-center gap-3 bg-gradient-to-r from-[#0b1033] to-indigo-800 px-4 py-3.5 text-white">
             <Embleme taille={38} />
             <div className="min-w-0 flex-1">
@@ -113,16 +122,19 @@ export default function CopiloteFlottant() {
             <button disabled={occupe || !brouillon.trim()} aria-label="Envoyer" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-indigo-700 text-white transition hover:bg-indigo-800 disabled:opacity-35"><Icone nom="envoyer" taille={18} /></button>
           </form>
         </motion.section>
+        </div>
       )}
     </AnimatePresence>
 
+    <div className="pointer-events-none fixed inset-x-0 bottom-5 z-50 flex justify-center lg:pl-[272px]">
     <motion.button onClick={() => setOuvert((o) => !o)} aria-expanded={ouvert} aria-label={ouvert ? 'Fermer le copilote' : 'Ouvrir le copilote'}
       whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
-      className="copilote-fab fixed bottom-5 right-4 z-50 flex items-center gap-2.5 rounded-full bg-gradient-to-r from-[#0b1033] to-indigo-700 py-2 pl-2 pr-5 font-semibold text-white shadow-xl shadow-indigo-900/30 sm:right-6">
+      className="copilote-fab pointer-events-auto flex items-center gap-2.5 rounded-full bg-gradient-to-r from-[#0b1033] to-indigo-700 py-2 pl-2 pr-6 font-semibold text-white shadow-xl shadow-indigo-900/30">
       <span className="grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-amber-300 to-amber-500 text-indigo-950">
         <Icone nom={ouvert ? 'fermer' : 'assistant'} taille={20} />
       </span>
-      {ouvert ? 'Fermer' : 'Copilote IA'}
+      {ouvert ? 'Fermer le Copilote' : 'Demander au Copilote IA'}
     </motion.button>
+    </div>
   </>
 }

@@ -61,7 +61,7 @@ BASE_DOCS = Path(__file__).resolve().parent.parent / "docs" / "assistant"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 journal = logging.getLogger("immo-api")   # jamais d'e-mail, de mot de passe ni de jeton
 
-VERSION_API = "2.5"
+VERSION_API = "2.6"
 HOTE = socket.gethostname()
 app = FastAPI(title="ImmoEstimator API", version=VERSION_API)
 app.add_middleware(CORSMiddleware, allow_origins=ORIGINES, allow_credentials=False,
@@ -144,6 +144,10 @@ def init_db():
                 estimation_id INTEGER, dossier_id INTEGER, contenu TEXT NOT NULL,
                 cree_le TEXT NOT NULL, modifie_le TEXT NOT NULL);
         """)
+        colonnes = {r["name"] for r in con.execute("PRAGMA table_info(assistant_conversations)")}
+        for col in ("epinglee", "favori"):            # migration sans perte des conversations
+            if col not in colonnes:
+                con.execute(f"ALTER TABLE assistant_conversations ADD COLUMN {col} INTEGER NOT NULL DEFAULT 0")
         email, mdp = os.getenv("ADMIN_EMAIL"), os.getenv("ADMIN_PASSWORD")
         if email and mdp and con.execute("SELECT 1 FROM users WHERE email=?",
                                          (email.lower(),)).fetchone() is None:
@@ -296,6 +300,26 @@ class NotePerso(BaseModel):
     dossier_id: Optional[int] = None
 
 
+def titre_guide(nom_fichier):
+    """Titre lisible d'un guide (sa premiere ligne « # ... »), pour l'afficher en source."""
+    try:
+        for l in (BASE_DOCS / nom_fichier).read_text(encoding="utf-8").splitlines():
+            if l.startswith("# "):
+                return l[2:].strip()
+    except OSError:
+        pass
+    return nom_fichier
+
+
+def nettoyer_reponse(texte):
+    """Retire du corps de la reponse toute citation de fichier : les sources sont affichees a part."""
+    re = __import__("re")
+    texte = re.sub(r"\[?\b\d{2}-[\w-]+\.(md|pdf)\b\]?", "", texte)
+    texte = re.sub(r"\((selon|source|sources|d'apr[eè]s)[^)]*\)", "", texte, flags=re.I)
+    texte = re.sub(r"\s+([.,;:!?])", r"\1", re.sub(r" {2,}", " ", texte))
+    return re.sub(r"[ \t]+\n", "\n", texte).strip()
+
+
 def rechercher_documents(question, limite=4):
     """Recherche lexicale locale : le contexte est borné aux guides versionnés."""
     re = __import__("re")
@@ -319,7 +343,7 @@ def rechercher_documents(question, limite=4):
     extraits.sort(key=lambda x: x[0], reverse=True)
     if not extraits or extraits[0][0] < 2:
         return []
-    return [{"document": n, "extrait": p} for _, n, p in extraits[:limite]]
+    return [{"document": n, "titre": titre_guide(n), "extrait": p} for _, n, p in extraits[:limite]]
 
 
 CAPACITES = ("• estimer un bien et expliquer son prix,\n"
@@ -508,7 +532,7 @@ def evaluer_fiabilite(d):
 def diagnostic_shap(facteurs, seuil=2.0):
     """Transforme les contributions SHAP en atouts / points faibles lisibles."""
     phrases = {"Surface": "la surface", "Nombre de chambres": "le nombre de chambres",
-               "Indice de quartier saisi": "l'indice de quartier", "Ancienneté du bien": "l'âge du bien",
+               "Standing du quartier": "le standing du quartier", "Ancienneté du bien": "l'âge du bien",
                "Étage": "l'étage", "Équipements": "les équipements (jardin, parking, piscine)",
                "Ville renseignée": "la ville", "Type de bien renseigné": "le type de bien"}
     atouts, faibles = [], []
@@ -543,7 +567,7 @@ def expliquer_bien(b: Bien):
         valeurs=EXPLICATEUR_SHAP(X[colonnes])
         contributions=valeurs.values[0]
         groupes={"Surface": ["surface","surface_par_chambre"], "Nombre de chambres":["chambres"],
-            "Indice de quartier saisi":["score_quartier"],"Ancienneté du bien":["age"],
+            "Standing du quartier":["score_quartier"],"Ancienneté du bien":["age"],
             "Étage":["etage"],"Équipements":["jardin","parking","piscine","equipements"],
             "Ville renseignée":[x for x in colonnes if x.startswith("ville_")],
             "Type de bien renseigné":[x for x in colonnes if x.startswith("type_")]}
@@ -640,9 +664,15 @@ def statut_assistant(u=Depends(utilisateur)):
 
 
 def reponse_documentaire_locale(sources):
-    extraits = "\n\n".join("• %s : %s" % (s["document"], s["extrait"]) for s in sources)
-    return ("Voici les passages trouvés dans les guides disponibles. Cette réponse reprend "
-            "leurs contenus sans extrapoler :\n\n" + extraits)
+    """Reponse redigee a partir des passages trouves, sans nom de fichier dans le texte."""
+    re = __import__("re")
+    vus, points = set(), []
+    for src in sources[:3]:
+        t = re.sub(r"^#+\s*", "", src["extrait"], flags=re.M)
+        t = re.sub(r"\*\*|__|`", "", t).strip()
+        if t and t not in vus:
+            vus.add(t); points.append(t)
+    return "Voici ce que disent les guides à ce sujet :\n\n" + "\n\n".join(points)
 
 
 @app.post("/v1/assistant/chat")
@@ -665,7 +695,9 @@ def discuter_assistant(q: QuestionAssistant, req: Request, u=Depends(utilisateur
         "Réponds en français, simplement. Utilise uniquement les extraits documentaires fournis. "
         "Si les extraits ne contiennent pas l'information demandée, dis exactement que tu n'as pas cette information dans tes documents et ne l'invente pas. "
         "Refuse poliment les questions sans lien immobilier. Ne fabrique aucun comparable, prix de marché, règle juridique ou conseil financier. "
-        "Signale les données simulées et renvoie vers un professionnel pour les décisions juridiques/financières.")
+        "Signale les données simulées et renvoie vers un professionnel pour les décisions juridiques/financières. "
+        "Rédige une réponse naturelle et structurée. Ne cite JAMAIS le nom des documents, de fichiers ou de "
+        "références entre crochets dans ta réponse : les sources sont affichées séparément à la fin.")
     mode = "guides_locaux"
     courant = reponse_conversation(q.message, u.get("nom")) if not sources else None
     if courant:
@@ -676,8 +708,8 @@ def discuter_assistant(q: QuestionAssistant, req: Request, u=Depends(utilisateur
     elif os.getenv("GROQ_API_KEY"):
         ctx = "\n\n".join("["+s["document"]+"] "+s["extrait"] for s in sources)
         try:
-            answer = appeler_groq([{"role":"system","content":system+"\n\nDocuments:\n"+ctx},
-                                   {"role":"user","content":q.message}])
+            answer = nettoyer_reponse(appeler_groq([{"role":"system","content":system+"\n\nDocuments:\n"+ctx},
+                                   {"role":"user","content":q.message}]))
             mode = "groq"
         except HTTPException:
             journal.warning("assistant distant indisponible; repli sur les guides locaux")
@@ -692,14 +724,15 @@ def discuter_assistant(q: QuestionAssistant, req: Request, u=Depends(utilisateur
         con.execute("UPDATE assistant_conversations SET modifie_le=? WHERE id=? AND user_id=?",
                     (maintenant(),conv_id,u["id"]))
     return {"conversation_id":conv_id,"reponse":answer,
-            "sources":[s["document"] for s in sources],"mode":mode}
+            "sources":list(dict.fromkeys(s["titre"] for s in sources)),"mode":mode}
 
 
 @app.get("/v1/assistant/conversations")
 def historique_assistant(u=Depends(utilisateur)):
     with db() as con:
-        rows=con.execute("SELECT id,titre,cree_le,modifie_le FROM assistant_conversations WHERE user_id=? ORDER BY modifie_le DESC LIMIT 50",(u["id"],)).fetchall()
-    return [dict(r) for r in rows]
+        rows=con.execute("SELECT id,titre,cree_le,modifie_le,epinglee,favori FROM assistant_conversations "
+                         "WHERE user_id=? ORDER BY epinglee DESC, modifie_le DESC LIMIT 100",(u["id"],)).fetchall()
+    return [{**dict(r), "epinglee": bool(r["epinglee"]), "favori": bool(r["favori"])} for r in rows]
 
 
 @app.get("/v1/assistant/conversations/{conversation_id}")
@@ -708,7 +741,10 @@ def lire_conversation_assistant(conversation_id:int,u=Depends(utilisateur)):
         conv=con.execute("SELECT id FROM assistant_conversations WHERE id=? AND user_id=?",(conversation_id,u["id"])).fetchone()
         if not conv: raise HTTPException(404,"conversation introuvable")
         rows=con.execute("SELECT role,contenu,sources,cree_le FROM assistant_messages WHERE conversation_id=? AND user_id=? ORDER BY id",(conversation_id,u["id"])).fetchall()
-    return [{"role":r["role"],"contenu":r["contenu"],"sources":json.loads(r["sources"]),"cree_le":r["cree_le"]} for r in rows]
+    def titres(brut):                               # titres lisibles, sans doublon
+        return list(dict.fromkeys(x.get("titre") or titre_guide(x.get("document", "")) if isinstance(x, dict) else x
+                                  for x in json.loads(brut)))
+    return [{"role":r["role"],"contenu":r["contenu"],"sources":titres(r["sources"]),"cree_le":r["cree_le"]} for r in rows]
 
 
 # ---------- estimation et historique (utilisateur connecte) ----------
@@ -812,7 +848,7 @@ def construire_pdf_rapport(estimation, entrees):
     rectangle(48, 350, 499, 1, (0.84, 0.86, 0.91))
     texte(50, 323, 10, "Surface", muted); texte(50, 302, 12, "%s m2" % entrees["surface"], navy, True)
     texte(225, 323, 10, "Chambres", muted); texte(225, 302, 12, str(entrees["chambres"]), navy, True)
-    texte(400, 323, 10, "Indice quartier saisi", muted); texte(400, 302, 12, "%s / 10" % entrees["score_quartier"], navy, True)
+    texte(400, 323, 10, "Standing du quartier", muted); texte(400, 302, 12, "%s / 10" % entrees["score_quartier"], navy, True)
     texte(50, 270, 10, "Age du bien", muted); texte(50, 249, 12, "%s ans" % entrees["age"], navy, True)
     texte(225, 270, 10, "Etage", muted); texte(225, 249, 12, str(entrees["etage"]), navy, True)
     texte(400, 270, 10, "Equipements", muted); texte(400, 249, 11, ", ".join(equipements) if equipements else "Aucun declare", navy, True)
@@ -906,6 +942,11 @@ def marche_simule(ville: Optional[str] = None, type_bien: Optional[str] = None,
     chemin=Path(__file__).resolve().parent / "marche_simule.json"
     if not chemin.is_file(): raise HTTPException(503,"statistiques simulées indisponibles")
     data=json.loads(chemin.read_text(encoding="utf-8"))
+    m2 = domaine().get("prix_m2_median", {})          # prix median au m2, par ville et par type
+    for v in data["villes"]:
+        v["prix_m2_median"] = round(m2.get(v["ville"], {}).get("tous", 0))
+        for t in v.get("par_type", []):
+            t["prix_m2_median"] = round(m2.get(v["ville"], {}).get(t["type_bien"], 0)) or None
     if ville:
         item=next((v for v in data["villes"] if v["ville"].casefold()==ville.casefold()),None)
         if item is None: raise HTTPException(404,"ville inconnue")
@@ -1087,7 +1128,7 @@ def recharger(a=Depends(admin)):
 
 # ---------- fonctionnalites avancees de l'espace utilisateur ----------
 VARIABLES_SENSIBILITE = {
-    "surface": "Surface (m²)", "age": "Âge du bien (années)", "score_quartier": "Indice de quartier",
+    "surface": "Surface (m²)", "age": "Âge du bien (années)", "score_quartier": "Standing du quartier (1 à 10)",
     "etage": "Étage", "chambres": "Chambres", "jardin": "Jardin", "parking": "Parking",
     "piscine": "Piscine",
 }
@@ -1248,3 +1289,65 @@ def _prechauffer_shap():
 
 
 _prechauffer_shap()
+
+
+# ---------- copilote : gestion des discussions et « A propos » ----------
+class ModifConversation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    titre: Optional[str] = Field(default=None, min_length=1, max_length=80)
+    epinglee: Optional[bool] = None
+    favori: Optional[bool] = None
+
+
+@app.patch("/v1/assistant/conversations/{conversation_id}")
+def modifier_conversation(conversation_id: int, m: ModifConversation, u=Depends(utilisateur)):
+    """Renommer, epingler ou mettre en favori une discussion (uniquement les siennes)."""
+    champs = m.model_dump(exclude_none=True)
+    if not champs:
+        raise HTTPException(422, "aucune modification demandée")
+    if "titre" in champs:
+        champs["titre"] = champs["titre"].strip()
+        if not champs["titre"]:
+            raise HTTPException(422, "le titre ne peut pas être vide")
+    with db() as con:
+        if con.execute("SELECT 1 FROM assistant_conversations WHERE id=? AND user_id=?",
+                       (conversation_id, u["id"])).fetchone() is None:
+            raise HTTPException(404, "conversation introuvable")
+        for col, val in champs.items():            # colonnes fixees par le schema : pas d'injection
+            con.execute(f"UPDATE assistant_conversations SET {col}=? WHERE id=? AND user_id=?",
+                        (int(val) if isinstance(val, bool) else val, conversation_id, u["id"]))
+        r = con.execute("SELECT id,titre,cree_le,modifie_le,epinglee,favori FROM assistant_conversations "
+                        "WHERE id=?", (conversation_id,)).fetchone()
+    return {**dict(r), "epinglee": bool(r["epinglee"]), "favori": bool(r["favori"])}
+
+
+@app.get("/v1/assistant/about")
+def a_propos_assistant(u=Depends(utilisateur)):
+    externe = bool(os.getenv("GROQ_API_KEY"))
+    guides = []
+    for chemin in sorted(BASE_DOCS.glob("*.md")):
+        lignes = chemin.read_text(encoding="utf-8").splitlines()
+        version = next((l.strip("* ") for l in lignes if l.startswith("**Version")), "")
+        guides.append({"titre": titre_guide(chemin.name), "version": version})
+    with db() as con:
+        nb_conv = con.execute("SELECT COUNT(*) n FROM assistant_conversations WHERE user_id=?", (u["id"],)).fetchone()["n"]
+        nb_msg = con.execute("SELECT COUNT(*) n FROM assistant_messages WHERE user_id=? AND role='user'", (u["id"],)).fetchone()["n"]
+    return {
+        "nom": "Copilote ImmoAI", "version": VERSION_API,
+        "description": "Assistant immobilier de la plateforme ImmoAI Maroc. Il répond à partir d'une base de guides "
+                       "vérifiés et affiche ses sources à la fin de chaque réponse.",
+        "moteur": f"Modèle de langage ({GROQ_MODEL}) guidé par les documents" if externe
+                  else "Recherche dans les guides locaux, sans modèle externe",
+        "capacites": ["Expliquer les étapes et documents d'un achat immobilier au Maroc",
+                      "Aider à préparer un budget et comparer un crédit",
+                      "Calculer prudemment un rendement locatif",
+                      "Répondre aux échanges courants (salutations, aide)"],
+        "limites": ["Ne remplace ni un notaire, ni une banque, ni un agent immobilier",
+                    "Ne fournit aucun prix de marché réel ni comparable : les données de la plateforme sont simulées",
+                    "Refuse d'inventer une information absente de ses guides"],
+        "confidentialite": "Vos discussions sont privées : elles ne sont visibles que par vous et vous pouvez les supprimer à tout moment."
+                           + (" Les questions sont transmises au fournisseur du modèle pour générer la réponse." if externe else
+                              " Aucune question n'est envoyée à un service externe."),
+        "guides": guides,
+        "vos_statistiques": {"discussions": nb_conv, "questions_posees": nb_msg},
+    }

@@ -140,3 +140,39 @@ def test_copilote_question_immobiliere_avec_salutation_va_aux_guides():
     h = entetes("aya2@test.ma")
     r = _chat(h, "Bonjour, quels documents vérifier avant un achat immobilier ?")
     assert r["mode"] != "conversation" and r["sources"]
+
+
+def test_reponse_sans_nom_de_fichier_et_sources_titrees():
+    h = entetes("src@test.ma")
+    r = _chat(h, "Quels documents vérifier avant un achat immobilier ?")
+    assert ".md" not in r["reponse"] and "guide-" not in r["reponse"]
+    assert r["sources"] and all(not s.endswith(".md") for s in r["sources"])
+    conv = client.get(f"/v1/assistant/conversations/{r['conversation_id']}", headers=h).json()
+    assert all(not s.endswith(".md") for m in conv for s in m["sources"])
+
+
+def test_nettoyage_des_citations():
+    from api.main import nettoyer_reponse
+    t = nettoyer_reponse("Vérifiez le titre [01-guide-achat-immobilier-maroc.md] (source : guide). Ensuite 02-guide-x.md.")
+    assert ".md" not in t and "source" not in t.lower() and "titre." in t
+
+
+def test_renommer_epingler_favori_et_isolement():
+    h, autre = entetes("gest@test.ma"), entetes("gest2@test.ma")
+    a = _chat(h, "salut")["conversation_id"]
+    b = _chat(h, "merci")["conversation_id"]
+    r = client.patch(f"/v1/assistant/conversations/{a}", headers=h, json={"titre": "Projet Rabat", "epinglee": True, "favori": True})
+    assert r.status_code == 200 and r.json()["titre"] == "Projet Rabat" and r.json()["epinglee"] and r.json()["favori"]
+    liste = client.get("/v1/assistant/conversations", headers=h).json()
+    assert liste[0]["id"] == a                       # epinglee en tete meme si plus ancienne
+    assert client.patch(f"/v1/assistant/conversations/{a}", headers=h, json={"titre": "  "}).status_code == 422
+    assert client.patch(f"/v1/assistant/conversations/{a}", headers=autre, json={"favori": True}).status_code == 404
+    assert client.patch(f"/v1/assistant/conversations/{a}", headers=h, json={"role": "x"}).status_code == 422
+    assert client.delete(f"/v1/assistant/conversations/{b}", headers=h).status_code == 204
+
+
+def test_a_propos_du_copilote():
+    h = entetes("about@test.ma")
+    d = client.get("/v1/assistant/about", headers=h).json()
+    assert d["nom"] == "Copilote ImmoAI" and len(d["guides"]) == 3 and d["limites"] and d["confidentialite"]
+    assert client.get("/v1/assistant/about").status_code == 401

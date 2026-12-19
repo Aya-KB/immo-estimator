@@ -92,7 +92,8 @@ def test_assistant_fonctionne_sans_groq_et_conversations_supprimables(monkeypatc
                           json={"message": "Quels documents vérifier avant un achat immobilier ?"})
     assert reponse.status_code == 200
     assert reponse.json()["mode"] == "guides_locaux"
-    assert reponse.json()["sources"] and "guides disponibles" in reponse.json()["reponse"]
+    assert reponse.json()["sources"] and "guides" in reponse.json()["reponse"]
+    assert len(reponse.json()["sources"]) == len(set(reponse.json()["sources"]))   # sans doublon
     cid = reponse.json()["conversation_id"]
     assert client.delete(f"/v1/assistant/conversations/{cid}", headers=h).status_code == 204
     assert client.get(f"/v1/assistant/conversations/{cid}", headers=h).status_code == 404

@@ -18,6 +18,12 @@ const TRACES = {
   corbeille: 'M5 7h14M10 7V4h4v3m-7 0 1 13h8l1-13',
   recherche: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zm9 3-4.5-4.5',
   document: 'M7 3h7l4 4v14H7zM14 3v4h4M9.5 12h6m-6 4h6',
+  epingle: 'M9 4h6l-1 6 3 3H7l3-3zM12 13v7',
+  etoile: 'M12 4l2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z',
+  crayon: 'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3',
+  info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01',
+  points: 'M5 12h.01M12 12h.01M19 12h.01',
+  valider: 'M5 12l4 4 10-10',
 }
 
 export default function Icone({ nom, taille = 20, className = '' }) {

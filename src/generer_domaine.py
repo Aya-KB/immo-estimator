@@ -41,6 +41,11 @@ def main():
             "taux_jardin": float(d.jardin.mean()), "taux_parking": float(d.parking.mean()),
             "taux_piscine": float(d.piscine.mean()),
         }
+    m2 = df.prix / df.surface
+    prix_m2 = {v: {"tous": float(m2[df.ville == v].median()),
+                   **{t: float(m2[(df.ville == v) & (df.type_bien == t)].median())
+                      for t in TYPES if ((df.ville == v) & (df.type_bien == t)).sum() >= 5}}
+               for v in VILLES}
     reference = {}
     for c in NUM_DRIFT:
         bords = np.unique(np.quantile(df[c], np.linspace(0, 1, 11)))
@@ -52,7 +57,7 @@ def main():
     sortie = {
         "nature": "simulee", "source": "data/brut/immobilier_simule.csv (DVC)",
         "lignes": int(len(df)), "effectifs_ville_type": effectifs,
-        "par_type": par_type, "reference_drift": reference,
+        "par_type": par_type, "prix_m2_median": prix_m2, "reference_drift": reference,
         "avertissement": "Statistiques agregees du jeu simule ; aucune ligne individuelle.",
     }
     SORTIE.write_text(json.dumps(sortie, ensure_ascii=False, indent=1), encoding="utf-8")

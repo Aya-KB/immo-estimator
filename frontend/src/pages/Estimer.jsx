@@ -1,20 +1,21 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { appel, telechargerFichier } from '../api.js'
 import Sensibilite from '../composants/Sensibilite.jsx'
 import Fiabilite from '../composants/Fiabilite.jsx'
+import ChoixQuartier from '../composants/ChoixQuartier.jsx'
 import BandeauPage from '../composants/BandeauPage.jsx'
 
 const villes = ['Casablanca', 'Rabat', 'Marrakech', 'Tanger', 'Agadir', 'Fes', 'Meknes', 'Oujda', 'Kenitra', 'El Jadida']
 const monnaie = (n) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(n)
 const champs = [
   ['surface', 'Surface (m²)', 10, 2000], ['chambres', 'Chambres', 1, 15],
-  ['score_quartier', 'Indice de quartier déclaré (1–10)', 1, 10],
   ['etage', 'Étage', 0, 60], ['age', 'Âge du bien (années)', 0, 150],
 ]
 
 export default function Estimer() {
-  const [bien, setBien] = useState({ ville: villes[0], type_bien: 'appartement', surface: 80, chambres: 3, score_quartier: 5, etage: 2, age: 10, jardin: 0, parking: 0, piscine: 0 })
+  const [params] = useSearchParams()
+  const [bien, setBien] = useState({ ville: villes.includes(params.get('ville')) ? params.get('ville') : villes[0], type_bien: 'appartement', surface: 80, chambres: 3, score_quartier: 5, etage: 2, age: 10, jardin: 0, parking: 0, piscine: 0 })
   const [resultat, setResultat] = useState(null)
   const [explication, setExplication] = useState(null)
   const [erreur, setErreur] = useState('')
@@ -35,8 +36,8 @@ export default function Estimer() {
   }
 
   const diagnostic = resultat ? [
-    { titre: 'Points favorables déclarés', items: [resultat.entrees.parking && 'Stationnement déclaré', resultat.entrees.jardin && 'Jardin déclaré', resultat.entrees.piscine && 'Piscine déclarée', resultat.entrees.score_quartier >= 7 && 'Indice de quartier saisi élevé'].filter(Boolean) },
-    { titre: 'Éléments à examiner', items: [resultat.entrees.age >= 25 && 'Âge du bien à vérifier lors d’une visite', resultat.entrees.score_quartier <= 4 && 'Indice de quartier saisi faible', resultat.entrees.parking === 0 && 'Aucun stationnement déclaré', resultat.entrees.jardin === 0 && resultat.entrees.piscine === 0 && 'Aucun espace extérieur déclaré'].filter(Boolean) },
+    { titre: 'Points favorables déclarés', items: [resultat.entrees.parking && 'Stationnement déclaré', resultat.entrees.jardin && 'Jardin déclaré', resultat.entrees.piscine && 'Piscine déclarée', resultat.entrees.score_quartier >= 7 && 'Quartier recherché'].filter(Boolean) },
+    { titre: 'Éléments à examiner', items: [resultat.entrees.age >= 25 && 'Âge du bien à vérifier lors d’une visite', resultat.entrees.score_quartier <= 4 && 'Quartier au standing modeste', resultat.entrees.parking === 0 && 'Aucun stationnement déclaré', resultat.entrees.jardin === 0 && resultat.entrees.piscine === 0 && 'Aucun espace extérieur déclaré'].filter(Boolean) },
   ] : []
 
   return <div className="space-y-7">
@@ -45,6 +46,7 @@ export default function Estimer() {
       <label className="text-sm font-medium">Ville<select value={bien.ville} onChange={(e) => maj('ville', e.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 p-3">{villes.map((v) => <option key={v}>{v}</option>)}</select></label>
       <label className="text-sm font-medium">Type de bien<select value={bien.type_bien} onChange={(e) => maj('type_bien', e.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 p-3">{['appartement', 'maison', 'studio', 'villa', 'riad'].map((v) => <option key={v}>{v}</option>)}</select></label>
       {champs.map(([cle, label, min, max]) => <label key={cle} className="text-sm font-medium">{label}<input type="number" min={min} max={max} required value={bien[cle]} onChange={(e) => maj(cle, e.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 p-3" /></label>)}
+      <div className="sm:col-span-2"><ChoixQuartier valeur={bien.score_quartier} onChange={(v) => maj('score_quartier', v)} /></div>
       {['jardin', 'parking', 'piscine'].map((cle) => <label key={cle} className="flex items-center gap-3 rounded-xl bg-slate-50 p-3 text-sm"><input type="checkbox" checked={Boolean(bien[cle])} onChange={(e) => maj(cle, e.target.checked ? 1 : 0)} className="accent-indigo-700" />{cle[0].toUpperCase() + cle.slice(1)}</label>)}
       <button disabled={charge} className="rounded-xl bg-indigo-700 px-5 py-3 font-semibold text-white disabled:opacity-60 sm:col-span-2">{charge ? 'Calcul en cours…' : 'Obtenir mon estimation'}</button>
     </form>

@@ -3,7 +3,7 @@ import { CartesianGrid, Line, LineChart, ReferenceDot, ResponsiveContainer, Tool
 import { appel } from '../api.js'
 
 const fmt = (n) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(n)
-const variables = [['surface', 'Surface'], ['age', 'Âge'], ['score_quartier', 'Quartier'], ['etage', 'Étage'], ['chambres', 'Chambres'], ['parking', 'Parking'], ['jardin', 'Jardin'], ['piscine', 'Piscine']]
+const variables = [['surface', 'Surface'], ['age', 'Âge'], ['score_quartier', 'Standing quartier'], ['etage', 'Étage'], ['chambres', 'Chambres'], ['parking', 'Parking'], ['jardin', 'Jardin'], ['piscine', 'Piscine']]
 
 export default function Sensibilite({ bien }) {
   const [variable, setVariable] = useState('surface')
