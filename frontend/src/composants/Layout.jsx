@@ -7,6 +7,8 @@ import Skyline from './Skyline.jsx'
 import Icone from './Icone.jsx'
 import CopiloteFlottant from './CopiloteFlottant.jsx'
 import Cloche from './Cloche.jsx'
+import { Aurore, BarreProgression, useInteractionsGlobales } from './Effets.jsx'
+import Palette, { BoutonPalette, COMMANDES_UTILISATEUR, usePalette } from './Palette.jsx'
 
 // Navigation regroupee par intention de l'utilisateur
 const GROUPES = [
@@ -79,11 +81,16 @@ export default function Layout() {
   const lieu = useLocation()
   const [menu, setMenu] = useState(false)
   useEffect(() => setMenu(false), [lieu.pathname])
+  useInteractionsGlobales()
+  const [palette, setPalette] = usePalette()
   const assistant = lieu.pathname === '/assistant'
   const titre = TITRES[lieu.pathname] || 'ImmoAI Maroc'
 
   return (
-    <div className="min-h-screen bg-[#f3f5fa] text-slate-800 lg:pl-[272px]">
+    <div className="min-h-screen text-slate-800 lg:pl-[272px]">
+      <Aurore />
+      <BarreProgression />
+      <Palette ouverte={palette} fermer={() => setPalette(false)} commandes={COMMANDES_UTILISATEUR} />
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[272px] lg:block"><Barre user={user} deconnecter={deconnecter} /></aside>
       <AnimatePresence>
         {menu && <>
@@ -102,6 +109,7 @@ export default function Layout() {
               <p className="hidden text-[11px] font-semibold uppercase tracking-[.2em] text-slate-400 sm:block">ImmoAI Maroc</p>
               <h1 className="truncate text-base font-semibold text-slate-900">{titre}</h1>
             </div>
+            <BoutonPalette ouvrir={() => setPalette(true)} />
             {lieu.pathname !== '/estimer' && (
               <Link to="/estimer" className="hidden items-center gap-2 rounded-xl bg-indigo-700 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-indigo-700/30 transition hover:bg-indigo-800 sm:inline-flex">
                 <Icone nom="plus" taille={16} />Nouvelle estimation
@@ -112,7 +120,7 @@ export default function Layout() {
           </div>
         </header>
 
-        <motion.main key={lieu.pathname} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}
+        <motion.main key={lieu.pathname} initial={{ opacity: 0, y: 14, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)', transitionEnd: { filter: 'none' } }} transition={{ duration: 0.4, ease: [0.2, 0.75, 0.25, 1] }}
           className={'mx-auto w-full flex-1 ' + (assistant ? 'max-w-[1400px] px-3 py-4 sm:px-6' : 'max-w-[1240px] px-4 pt-7 pb-14 sm:px-8 sm:pt-8')}>
           <Outlet />
         </motion.main>

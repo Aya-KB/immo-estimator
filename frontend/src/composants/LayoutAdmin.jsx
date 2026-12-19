@@ -5,6 +5,8 @@ import { appel } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import Logo from './Logo.jsx'
 import Icone from './Icone.jsx'
+import { Aurore, BarreProgression, useInteractionsGlobales } from './Effets.jsx'
+import Palette, { BoutonPalette, COMMANDES_ADMIN, usePalette } from './Palette.jsx'
 
 // Espace d'administration : navigation, en-tete et alertes propres a la gestion de la plateforme.
 // Les fonctionnalites de l'utilisateur (estimation, copilote, projets...) n'y figurent pas.
@@ -111,6 +113,8 @@ export default function LayoutAdmin() {
   const [audit, setAudit] = useState(null)
   const [injoignable, setInjoignable] = useState(false)
   useEffect(() => setMenu(false), [lieu.pathname])
+  useInteractionsGlobales()
+  const [palette, setPalette] = usePalette()
 
   const sonder = useCallback(async () => {
     try {
@@ -128,7 +132,10 @@ export default function LayoutAdmin() {
   const critique = alertes.some((a) => a.niveau === 'critique')
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-800 lg:pl-[264px]">
+    <div className="min-h-screen text-slate-800 lg:pl-[264px]">
+      <Aurore teintes={['bg-emerald-300/20', 'bg-sky-300/15', 'bg-indigo-300/15']} />
+      <BarreProgression couleur="from-emerald-500 via-teal-400 to-sky-400" />
+      <Palette ouverte={palette} fermer={() => setPalette(false)} commandes={COMMANDES_ADMIN} accent="emerald" />
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] lg:block"><Barre user={user} deconnecter={deconnecter} nbAlertes={alertes.length} /></aside>
       <AnimatePresence>
         {menu && <>
@@ -147,6 +154,7 @@ export default function LayoutAdmin() {
               <p className="hidden text-[11px] font-semibold uppercase tracking-[.2em] text-emerald-600 sm:block">Administration</p>
               <h1 className="truncate text-base font-semibold text-slate-900">{TITRES[lieu.pathname] || 'Administration'}</h1>
             </div>
+            <BoutonPalette ouvrir={() => setPalette(true)} accent="emerald" />
             <Link to="/admin/surveillance" className={'hidden items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold sm:inline-flex ' +
               (critique ? 'bg-rose-50 text-rose-700' : moniteur ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500')}>
               <span className="relative flex h-2 w-2">
@@ -159,7 +167,7 @@ export default function LayoutAdmin() {
             <Link to="/admin/compte" aria-label="Mon compte" className="grid h-9 w-9 place-items-center rounded-full bg-emerald-50 text-sm font-bold text-emerald-700 ring-2 ring-white hover:bg-emerald-100">{user.nom?.slice(0, 1)?.toUpperCase()}</Link>
           </div>
         </header>
-        <motion.main key={lieu.pathname} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}
+        <motion.main key={lieu.pathname} initial={{ opacity: 0, y: 14, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)', transitionEnd: { filter: 'none' } }} transition={{ duration: 0.4, ease: [0.2, 0.75, 0.25, 1] }}
           className="mx-auto w-full max-w-[1280px] flex-1 space-y-6 px-4 pb-14 pt-7 sm:px-8">
           <Outlet />
         </motion.main>

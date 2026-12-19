@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
 import Icone from '../Icone.jsx'
+import { Compteur } from '../Effets.jsx'
 
 // Briques visuelles communes aux pages de l'espace d'administration
 export const fmt = (n) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(n || 0)
@@ -41,10 +42,10 @@ export function Ligne({ label, children }) {
 
 export function Indicateur({ titre, valeur, detail, icone, ton = 'emerald', i = 0 }) {
   const tons = { emerald: 'bg-emerald-50 text-emerald-700', indigo: 'bg-indigo-50 text-indigo-700', amber: 'bg-amber-50 text-amber-700', rose: 'bg-rose-50 text-rose-700', sky: 'bg-sky-50 text-sky-700' }
-  return <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }}
-    className="flex items-start gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-    <span className={'grid h-11 w-11 shrink-0 place-items-center rounded-xl ' + tons[ton]}><Icone nom={icone} taille={21} /></span>
-    <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wider text-slate-400">{titre}</p><p className="mt-1 truncate text-2xl font-bold text-slate-900">{valeur}</p>{detail && <p className="truncate text-xs text-slate-500">{detail}</p>}</div>
+  return <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }} whileHover={{ y: -4 }}
+    className="spot group flex items-start gap-4 rounded-2xl border border-slate-200 bg-white/90 p-5 shadow-sm backdrop-blur transition-shadow hover:shadow-lg">
+    <span className={'grid h-11 w-11 shrink-0 place-items-center rounded-xl transition duration-300 group-hover:rotate-[-8deg] group-hover:scale-110 ' + tons[ton]}><Icone nom={icone} taille={21} /></span>
+    <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wider text-slate-400">{titre}</p><p className="mt-1 truncate text-2xl font-bold text-slate-900">{valeur === '…' ? <span className="squelette inline-block h-7 w-16 align-middle" /> : <Compteur valeur={valeur} />}</p>{detail && <p className="truncate text-xs text-slate-500">{detail}</p>}</div>
   </motion.div>
 }
 

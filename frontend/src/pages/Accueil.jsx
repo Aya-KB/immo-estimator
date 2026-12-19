@@ -6,12 +6,16 @@ import { useAuth } from '../auth.jsx'
 import Skyline from '../composants/Skyline.jsx'
 import Icone from '../composants/Icone.jsx'
 import MonEspace from '../composants/MonEspace.jsx'
+import { useParallaxe } from '../composants/Effets.jsx'
+import { useTransform } from 'framer-motion'
 
 const fmt = (n) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(n)
 
 export default function Accueil() {
   const { user } = useAuth(); const [items, setItems] = useState([]); const [selection, setSelection] = useState([]); const [comparaison, setComparaison] = useState(null); const [budget, setBudget] = useState(1500000); const [budgetItems, setBudgetItems] = useState(null); const [erreur, setErreur] = useState('')
   const [resume, setResume] = useState(null)
+  const px = useParallaxe(26)
+  const fx = useTransform(px.x, (v) => -v), fy = useTransform(px.y, (v) => -v)
   const charger = useCallback(async () => { try { const [h, r] = await Promise.all([appel('/v1/history?limite=50'), appel('/v1/summary')]); setItems(h); setResume(r) } catch (e) { setErreur(e.message) } }, [])
   useEffect(() => { charger() }, [charger])
   const serie = useMemo(() => [...items].slice(0, 12).reverse().map((x, i) => ({ ...x, rang: i + 1, libelle: new Date(x.date).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }) })), [items])
@@ -21,8 +25,8 @@ export default function Accueil() {
   async function ajouterFavori(id) { try { await appel('/v1/favoris/' + id, { methode: 'POST' }); setErreur('') } catch (e) { setErreur(e.message) } }
 
   return <div className="space-y-8">
-    <motion.section initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .6 }} className="relative min-h-[360px] overflow-hidden rounded-[30px] bg-[#0b1033] text-white shadow-2xl shadow-indigo-950/20">
-      <Skyline className="absolute inset-0 h-full w-full" />
+    <motion.section {...px.handlers} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .6 }} className="relative min-h-[360px] overflow-hidden rounded-[30px] bg-[#0b1033] text-white shadow-2xl shadow-indigo-950/20">
+      <motion.div style={{ x: fx, y: fy, scale: 1.06 }} className="absolute inset-0"><Skyline className="h-full w-full" /></motion.div>
       <div className="absolute inset-0 bg-gradient-to-r from-[#0b1033]/95 via-[#0b1033]/60 to-transparent" />
       <div className="relative p-8 sm:p-12">
         <motion.p initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: .15 }} className="text-xs font-bold uppercase tracking-[.3em] text-amber-300">Votre espace immobilier</motion.p>
@@ -33,6 +37,12 @@ export default function Accueil() {
           <Link to="/budget" className="verre rounded-xl px-6 py-3 font-semibold text-white transition hover:bg-white/20">Que puis-je viser ?</Link>
         </motion.div>
       </div>
+      <motion.div style={{ x: px.x, y: px.y }} className="pointer-events-none absolute right-8 top-10 hidden flex-col items-end gap-3 xl:flex">
+        {[['📍', '10 villes du Maroc', 'flotte', .7], ['⚡', 'Estimation instantanée', 'flotte-2', .85], ['🤖', 'Copilote IA intégré', 'flotte', 1]].map(([e, t, c, d]) => (
+          <motion.div key={t} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: d, type: 'spring', stiffness: 120 }}>
+            <span className={'verre inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-medium text-white shadow-lg ' + c}><span className="text-base">{e}</span>{t}</span>
+          </motion.div>))}
+      </motion.div>
     </motion.section>
     <MonEspace />
 

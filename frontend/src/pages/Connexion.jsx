@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Navigate } from 'react-router-dom'
+import { useTransform } from 'framer-motion'
+import { Inclinaison, useParallaxe } from '../composants/Effets.jsx'
 import { useAuth } from '../auth.jsx'
 import Logo from '../composants/Logo.jsx'
 import Skyline from '../composants/Skyline.jsx'
@@ -22,6 +24,9 @@ export default function Connexion() {
   const [voir, setVoir] = useState(false)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+  const px = useParallaxe(30)
+  const fx = useTransform(px.x, (v) => -v), fy = useTransform(px.y, (v) => -v)
+  const force = [pwd.length >= 8, /[A-Z]/.test(pwd) && /[a-z]/.test(pwd), /\d/.test(pwd), /[^A-Za-z0-9]/.test(pwd), pwd.length >= 12].filter(Boolean).length
   if (user) return <Navigate to="/" replace />
 
   async function submit(e) {
@@ -36,8 +41,8 @@ export default function Connexion() {
 
   const champ = 'mt-2 w-full rounded-xl border border-white/15 bg-white/10 p-3.5 text-white placeholder:text-indigo-200/60 outline-none transition focus:border-amber-300/70 focus:bg-white/15'
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#0b1033] text-white">
-      <motion.div className="absolute inset-0" initial={{ scale: 1.08 }} animate={{ scale: 1 }} transition={{ duration: 2.4, ease: 'easeOut' }}>
+    <main {...px.handlers} className="relative min-h-screen overflow-hidden bg-[#0b1033] text-white">
+      <motion.div className="absolute -inset-8" style={{ x: fx, y: fy }} initial={{ scale: 1.08 }} animate={{ scale: 1 }} transition={{ duration: 2.4, ease: 'easeOut' }}>
         <Skyline className="h-full w-full" />
       </motion.div>
       <div className="absolute inset-0 bg-gradient-to-r from-[#0b1033]/85 via-[#0b1033]/35 to-[#0b1033]/15" />
@@ -63,6 +68,7 @@ export default function Connexion() {
           </div>
         </section>
 
+        <Inclinaison force={3} className="w-full max-w-lg justify-self-center lg:justify-self-end">
         <motion.section initial={{ opacity: 0, y: 30, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: 0.35, duration: 0.7, ease: [0.2, 0.75, 0.25, 1] }}
           className="verre w-full max-w-lg justify-self-center rounded-[28px] p-7 shadow-2xl shadow-black/40 sm:p-10 lg:justify-self-end">
           <p className="text-xs font-bold uppercase tracking-[.25em] text-amber-300">Bienvenue</p>
@@ -86,6 +92,11 @@ export default function Connexion() {
                 <button type="button" onClick={() => setVoir(!voir)} className="px-3 text-xs text-amber-200">{voir ? 'Masquer' : 'Voir'}</button>
               </span>
             </label>
+            {mode && pwd && <div aria-live="polite">
+              <div className="flex gap-1.5">{[0, 1, 2, 3, 4].map((i) => <motion.span key={i} initial={false} animate={{ opacity: i < force ? 1 : 0.25 }}
+                className={'h-1.5 flex-1 rounded-full ' + (force <= 2 ? 'bg-rose-400' : force <= 3 ? 'bg-amber-400' : 'bg-emerald-400')} />)}</div>
+              <p className="mt-1.5 text-xs text-indigo-200">Sécurité du mot de passe : <b className="text-white">{['très faible', 'très faible', 'faible', 'moyenne', 'bonne', 'excellente'][force]}</b>{force < 4 && ' · ajoutez majuscules, chiffres et symboles'}</p>
+            </div>}
             {err && <motion.p initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: [0, -6, 6, -3, 0] }} role="alert" className="rounded-xl bg-rose-500/20 p-3 text-sm text-rose-100">{err}</motion.p>}
             <motion.button whileHover={{ scale: busy ? 1 : 1.015 }} whileTap={{ scale: 0.98 }} disabled={busy}
               className="brillance w-full rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 py-3.5 font-semibold text-indigo-950 shadow-lg shadow-amber-500/25 disabled:opacity-60">
@@ -94,6 +105,7 @@ export default function Connexion() {
           </form>
           <p className="mt-6 text-center text-xs leading-5 text-indigo-200">Estimations indicatives fondées sur des données simulées, à confirmer auprès d’un professionnel.</p>
         </motion.section>
+        </Inclinaison>
       </div>
     </main>
   )

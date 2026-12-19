@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { appel, telechargerFichier } from '../api.js'
 import Icone from './Icone.jsx'
 import { fmt } from './AnalyseProjet.jsx'
+import { Compteur } from './Effets.jsx'
 
 const TYPE_SIM = { capacite: ['Capacité', '/capacite'], cout: ['Coût d’achat', '/simulateurs?onglet=cout'], credit: ['Crédit', '/simulateurs?onglet=credit'] }
 const date = (d) => new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })
@@ -31,16 +32,16 @@ export default function MonEspace() {
       <motion.div key={t} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: k * .05 }}>
         <Link to={l} className="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-indigo-50 text-indigo-600 transition group-hover:bg-indigo-600 group-hover:text-white"><Icone nom={i} taille={19} /></span>
-          <span><b className="block text-xl text-slate-900">{v ?? '…'}</b><span className="text-xs text-slate-500">{t}</span></span>
+          <span><b className="block text-xl text-slate-900">{v == null ? <span className="squelette inline-block h-6 w-8 align-middle" /> : <Compteur valeur={v} />}</b><span className="text-xs text-slate-500">{t}</span></span>
         </Link></motion.div>)}
     </div>
 
     <div className="grid gap-4 lg:grid-cols-3">
-      <motion.article initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl bg-gradient-to-br from-[#0b1033] via-indigo-900 to-indigo-700 p-5 text-white shadow-lg">
+      <motion.article initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="bord-anime rounded-2xl bg-gradient-to-br from-[#0b1033] via-indigo-900 to-indigo-700 p-5 text-white shadow-lg">
         <h3 className="flex items-center gap-2 font-semibold"><Icone nom="budget" taille={18} className="text-amber-300" />Budget disponible</h3>
         {e?.budget ? <>
           <p className="mt-3 text-sm text-indigo-200">Prix de bien accessible</p>
-          <p className="text-3xl font-bold">{fmt(e.budget.prix_accessible)} DH</p>
+          <p className="text-3xl font-bold"><Compteur valeur={e.budget.prix_accessible} duree={1200} /> DH</p>
           <p className="mt-2 text-sm text-indigo-100">Budget total {fmt(e.budget.budget_total)} DH{e.budget.mensualite_max ? ` · mensualité max. ${fmt(e.budget.mensualite_max)} DH` : ''}</p>
           <p className="mt-1 text-xs text-indigo-300">D’après {e.budget.source}, le {date(e.budget.date)}</p>
         </> : <p className="mt-3 text-sm text-indigo-100">Faites votre diagnostic de capacité pour connaître votre budget réaliste.</p>}
